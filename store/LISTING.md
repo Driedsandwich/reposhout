@@ -174,6 +174,9 @@ Changed your mind? Press Escape in the share window to dismiss it — this works
   nothing is ever trimmed
 • Light and dark mode follow GitHub's own theme automatically
 • Press Escape in the share window to dismiss it if you change your mind
+• After an update, reload GitHub tabs that were already open: a tab opened before
+  the update keeps the previous version's button until it is reloaded. The toolbar
+  icon and the shortcut always use the current version
 
 ── Privacy ──
 

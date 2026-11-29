@@ -2488,7 +2488,9 @@ test('更新の前から開いていたタブの古いボタンを、読み込�
     ['PRIVACY.md', ['Reload any GitHub tab that was open before the update', 'previous version']],
     ['PRIVACY.md', ['更新の前から開いていたGitHubのタブは読み込み直してください', '前の版']],
     ['SECURITY.md', ['A tab that was open before an update', 'known limitation']],
-    ['SECURITY.md', ['更新の前から開いていたタブ', '既知の限界']]
+    ['SECURITY.md', ['更新の前から開いていたタブ', '既知の限界']],
+    /* ストアの説明欄に貼る文（本人がダッシュボードへ写す） */
+    ['store/LISTING.md', ['After an update, reload GitHub tabs that were already open', "keeps the previous version's button"]]
   ];
   const missing = [];
   for (const [file, needles] of surfaces) {
