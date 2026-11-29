@@ -36,6 +36,8 @@ Out of scope:
 - Attacks that require the user to install a modified copy of the extension
 - The absence of a feature (for example, that the extension does not post on your behalf — that is deliberate)
 
+A known limitation: **A tab that was open before an update keeps the previous version's in-page button** until it is reloaded, and that button follows the previous version's rules. Chrome does not replace the content script of a page that is already open, and stopping it from the extension's side would need an extra permission, so the README asks users to reload instead. A way for the *current* version's code to open X's composer without the service worker's policy is still in scope.
+
 ---
 
 ## 日本語
@@ -69,3 +71,5 @@ Out of scope:
 - **いまの方針を service worker が当てないまま、Xの投稿画面が開く経路。** 1.1.8 以降、画面内のボタンが送るのは「押されました」だけで、投稿画面のURLを組み立てることも、自分でウィンドウを開くこともありません。完成済みのURLを service worker に渡せる経路や、ページ側から開ける経路があれば、それは脆弱性です
 
 対象外——GitHub や X 自体の挙動、改造した拡張を利用者が自分で入れることを前提とする攻撃、機能が無いこと（例: 代理投稿をしないのは意図的な設計です）。
+
+既知の限界——**更新の前から開いていたタブ**には、読み込み直すまで前の版の画面内ボタンが残り、前の版の決まりで動きます。Chromeはすでに開いているページのコンテンツスクリプトを入れ替えず、拡張の側から止めるには権限を足す必要があるため、READMEで読み込み直しを案内しています。**今の版**のコードで、service worker の方針を通さずにXの投稿画面を開ける経路は、引き続き対象です。

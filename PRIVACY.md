@@ -47,7 +47,7 @@ RepoShout makes no background network requests, and contacts no server of its ow
 
 X, and your browser, then handle those values under their own policies.
 
-**A caution.** From 1.1.8 onwards **the page title is never sent**. What reaches X is a line generated from the route (`owner/repo`, `Issue #123 · owner/repo`, `Commit 0123456 · owner/repo` and the like) together with a URL rebuilt from validated parts. That line still contains the GitHub owner and repository name, so if a repository is private or confidential, do not press Share on it unless you intend its owner and repository name to reach X. A page is shareable only when every path segment is an owner name, a repository name, a positive integer or a 40-character hex commit SHA; files, trees, comparisons, wikis, search results and profiles are refused. Fragments are dropped and query strings keep only values whose set can be enumerated. A credential detector still runs over what is about to leave, but as a second layer — it covers the patterns it defines and is not a claim that every possible secret is detected, which is why nothing free-form is carried at all.
+**A caution.** From 1.1.8 onwards **the page title is never sent**. What reaches X is a line generated from the route (`owner/repo`, `Issue #123 · owner/repo`, `Commit 0123456 · owner/repo` and the like) together with a URL rebuilt from validated parts. That line still contains the GitHub owner and repository name, so if a repository is private or confidential, do not press Share on it unless you intend its owner and repository name to reach X. A page is shareable only when every path segment is an owner name, a repository name, a positive integer or a 40-character hex commit SHA; files, trees, comparisons, wikis, search results and profiles are refused. Fragments are dropped and query strings keep only values whose set can be enumerated. A credential detector still runs over what is about to leave, but as a second layer — it covers the patterns it defines and is not a claim that every possible secret is detected, which is why nothing free-form is carried at all. **Reload any GitHub tab that was open before the update** to 1.1.8: a tab opened earlier keeps the previous version's in-page button until it is reloaded, and that button follows the previous version's rules, which build the post from the page title.
 
 ### Storage
 
@@ -151,7 +151,7 @@ RepoShout はバックグラウンドでの通信を行わず、独自のサー�
 
 渡ったあとの取り扱いには、X およびブラウザそれぞれのポリシーが適用されます。
 
-**注意。** 1.1.8 以降、**ページのタイトルは送りません**。Xへ渡るのは、ルートから生成した1行（`owner/repo`・`Issue #123 · owner/repo`・`Commit 0123456 · owner/repo` など）と、検査したパーツから組み直したURLだけです。この1行にはGitHubの所有者名とリポジトリ名が入るので、**非公開・機密のリポジトリでは、その名前をXへ送る意図がある場合だけShareを押してください**。共有できるのは、パスの全セグメントが所有者名・リポジトリ名・正の整数・40桁の16進のどれかで決まるページだけで、ファイル・ツリー・比較・Wiki・検索結果・プロフィールは拒否します。フラグメントは落とし、クエリは値の集合を数えられるものだけ残します。出て行く直前の検査は今も走りますが、**2層目**です——見ているのは定義した形だけで、あらゆる秘密を検出できるという意味ではありません。だからこそ、自由に書けるものは最初から運びません。
+**注意。** 1.1.8 以降、**ページのタイトルは送りません**。Xへ渡るのは、ルートから生成した1行（`owner/repo`・`Issue #123 · owner/repo`・`Commit 0123456 · owner/repo` など）と、検査したパーツから組み直したURLだけです。この1行にはGitHubの所有者名とリポジトリ名が入るので、**非公開・機密のリポジトリでは、その名前をXへ送る意図がある場合だけShareを押してください**。共有できるのは、パスの全セグメントが所有者名・リポジトリ名・正の整数・40桁の16進のどれかで決まるページだけで、ファイル・ツリー・比較・Wiki・検索結果・プロフィールは拒否します。フラグメントは落とし、クエリは値の集合を数えられるものだけ残します。出て行く直前の検査は今も走りますが、**2層目**です——見ているのは定義した形だけで、あらゆる秘密を検出できるという意味ではありません。だからこそ、自由に書けるものは最初から運びません。**1.1.8 への更新の前から開いていたGitHubのタブは読み込み直してください。** そのタブには読み込み直すまで前の版の画面内ボタンが残り、前の版の決まり（ページのタイトルから本文を作る）で動きます。
 
 ### 保存
 

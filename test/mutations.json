@@ -3272,6 +3272,18 @@
         "testName": "鍵の形に似た普通の名前は、今までどおり共有できる（上の2件の逆方向）",
         "diagnosticMarker": "GXS_MARK.X83"
       }
+    },
+    {
+      "id": "X84",
+      "file": "SECURITY.md",
+      "test": "test/docs.test.mjs",
+      "desc": "更新の窓の既知の限界の名指しを英語の面から外す",
+      "find": "A known limitation: **A tab that was open before an update keeps",
+      "replace": "**A tab keeps",
+      "expectedFailure": {
+        "testName": "更新の前から開いていたタブの古いボタンを、読み込み直しの案内と限界として書いている（2026-11 の外部点検）",
+        "diagnosticMarker": "GXS_MARK.X84"
+      }
     }
   ]
 }

@@ -71,6 +71,8 @@ The full policy is the `QUERY_RULES` table in [`src/share.js`](src/share.js) —
 
 **[Install RepoShout](https://chromewebstore.google.com/detail/joaipdjaiefbenoijcekdnjagiadikkd)** — the recommended route: it updates automatically. The badge above shows the published version.
 
+After an update, reload GitHub tabs that were already open (see [Known limitations](#known-limitations)).
+
 ### From source (unpacked)
 
 Use this to run modified code, or in a Chromium browser without Chrome Web Store access.
@@ -231,6 +233,7 @@ A second review of the published 1.0.1 raised four findings. Each was reproduced
 
 ## Known limitations
 
+- **Reload any GitHub tab that was open before the update.** Chrome does not replace the content script of a page that is already open, so a tab opened before the extension updated keeps the previous version's in-page button until you reload it, and pressing that button follows the previous version's rules (the published 1.0.1 builds the post from the page title). The toolbar icon and the shortcut always use the current version. Closing this from the extension's side would need an extra permission, so the extension asks for none and documents it here instead.
 - **Narrow windows hide the button**, because GitHub hides its own Fork/Star row at those widths. This is deliberate — fighting GitHub's layout is how extensions break.
 - **Pages other than repositories, issues and pull requests have no in-page button** when signed in — Actions runs, file views and notifications have no action row the button belongs in. The toolbar icon and shortcut cover other shareable pages. **Settings, authentication, account and organisation-administration pages are refused at every entry point**, including the toolbar icon and the shortcut, so they are never shared.
 - **The page title is never sent** (1.1.8). The post text is generated from the route: `owner/repo`, `Issue #123 · owner/repo`, `Issues · owner/repo`, `Commit 0123456 · owner/repo`. Free text from the page — a title, a description, a file name, a branch name — never reaches X. The owner and repository names are strings their owners chose, and they are sent on purpose: they are what the post is about.
