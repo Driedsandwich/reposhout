@@ -2473,3 +2473,27 @@ test('却下の記録の検査が、説明を消した・参照だけにした�
   const ref = { ...base, reason: 'R20-001: 画面側が読む DOM の範囲が説明より広かった。R20-002: R20-001 と同じ根（読む範囲の説明）' };
   assert.deepEqual(reasonGaps(ref), [], `参照の形の正しい記録を拒んだ: ${reasonGaps(ref).join(' / ')}`);
 });
+
+test('更新の前から開いていたタブの古いボタンを、読み込み直しの案内と限界として書いている（2026-11 の外部点検）', () => {
+  /*
+   * 拡張を更新しても、更新の前から開いていた GitHub のタブには前の版の画面内ボタンが
+   * 残り、読み込み直すまで前の版の方針で投稿画面を開く。ストアで公開中の 1.0.1 の
+   * ボタンは service worker と連絡せず自分で開くので、新しい版からは止められない
+   * （止めるには権限を足す必要がある）。権限は増やさず、利用者が読む面と脆弱性の
+   * 範囲の文書に、案内と限界として書く（本人の判断）。
+   */
+  const surfaces = [
+    ['README.md', ['Reload any GitHub tab that was open before the update', 'previous version']],
+    ['README.ja.md', ['更新の前から開いていたGitHubのタブは読み込み直してください', '前の版']],
+    ['PRIVACY.md', ['Reload any GitHub tab that was open before the update', 'previous version']],
+    ['PRIVACY.md', ['更新の前から開いていたGitHubのタブは読み込み直してください', '前の版']],
+    ['SECURITY.md', ['A tab that was open before an update', 'known limitation']],
+    ['SECURITY.md', ['更新の前から開いていたタブ', '既知の限界']]
+  ];
+  const missing = [];
+  for (const [file, needles] of surfaces) {
+    const text = read(file);
+    for (const n of needles) if (!text.includes(n)) missing.push(`${file}: ${n}`);
+  }
+  assert.deepEqual(missing, [], `GXS_MARK.X84 更新の窓の案内か限界の名指しが無い: ${missing.join(' / ')}`);
+});
