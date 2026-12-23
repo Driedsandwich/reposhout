@@ -159,7 +159,7 @@ scripts/package-files.mjs The list of files that ship (the single source of trut
 
 ## Tests
 
-Everything runs from a clean checkout:
+Everything runs from a full clone. A shallow clone (`--depth`) has no release tags, and two release-status tests fail on purpose without them; `git fetch --unshallow --tags` fixes that.
 
 ```bash
 npm ci
