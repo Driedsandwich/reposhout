@@ -76,16 +76,6 @@
     }
   });
 
-  // 切り詰めの安全性: 絵文字を境界のあらゆる位置へ動かす
-  for (var i = 190; i <= 260; i++) {
-    var s = 'a'.repeat(i) + '👍' + 'b'.repeat(400);
-    var out = GXS.truncate(s);
-    var safe = true;
-    try { encodeURIComponent(out); } catch (e) { safe = false; }
-    check('切り詰め', '絵文字位置 ' + i, 'safe/重み<=' + GXS.MAX_WEIGHT,
-      (safe ? 'safe' : 'URIError') + '/重み' + (GXS.weightedLength(out) <= GXS.MAX_WEIGHT ? '<=' : '>') + GXS.MAX_WEIGHT);
-  }
-
   var tbody = document.querySelector('#table tbody');
   rows.forEach(function (r) {
     var tr = document.createElement('tr');

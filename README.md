@@ -69,7 +69,7 @@ The full policy is the `QUERY_RULES` table in [`src/share.js`](src/share.js) —
 
 ### From the Chrome Web Store
 
-**[Install RepoShout](https://chromewebstore.google.com/detail/joaipdjaiefbenoijcekdnjagiadikkd)** — the recommended route: it updates automatically. The badge above shows the published version.
+**[Install RepoShout](https://chromewebstore.google.com/detail/joaipdjaiefbenoijcekdnjagiadikkd)** — the recommended route: it updates automatically. The badge above shows the published version. **If the badge shows a version below 1.1.8, that build still puts the page title in the post.** On December 25, 2026 the store listing was 1.0.1. To get the title-free behaviour described in this README, install from source (below).
 
 After an update, reload GitHub tabs that were already open (see [Known limitations](#known-limitations)).
 
@@ -171,7 +171,7 @@ Requirements: Node 22+, Chrome or Chromium (found via `CHROME_PATH` or the usual
 
 | Suite | Command | What it covers |
 |---|---|---|
-| Unit + oracle | `npm run test:unit` | Hand-written fixtures for the per-route URL policy, refusal of sensitive routes, suffix preservation, title parsing and truncation safety; plus `twitter-text` 3.1.0 as an oracle over a generated differential corpus |
+| Unit + oracle | `npm run test:unit` | Hand-written fixtures for the per-route URL policy, refusal of sensitive routes, and the length limit (over-long posts are refused, not truncated); plus `twitter-text` 3.1.0 as an oracle over a generated differential corpus |
 | Official conformance | `npm run test:conformance` | The counting sections of Twitter's own `conformance/validate.yml`, vendored at a pinned upstream commit and checked by SHA-256 |
 | Packaging | `npm run test:package` | Builds with each write deliberately failed in turn, and checks that the previous artifact survives, that nothing partial is left, and that a `-dirty` build is named `-dirty` in its manifest too |
 | Manifest and package | included above | Manifest V3 validity, the permission list (the test fails if a permission is added), no remote-code patterns, the exact list of shipped files |

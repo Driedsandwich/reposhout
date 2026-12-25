@@ -69,7 +69,7 @@ RepoShout が共有するのは、ページの**構造**であって、タイト
 
 ### Chrome ウェブストアから
 
-**[RepoShout をインストール](https://chromewebstore.google.com/detail/joaipdjaiefbenoijcekdnjagiadikkd)** — 自動で更新されるので、通常はこちらを使ってください。公開中のバージョンは上のバッジに出ます。
+**[RepoShout をインストール](https://chromewebstore.google.com/detail/joaipdjaiefbenoijcekdnjagiadikkd)** — 自動で更新されるので、通常はこちらを使ってください。公開中のバージョンは上のバッジに出ます。**バッジが 1.1.8 より前の版なら、その版はページのタイトルを投稿文に入れます。** 2026年12月25日の時点で、ストアの版は 1.0.1 でした。この README のとおりタイトルを送らない版を使うには、下の手順でソースから入れてください。
 
 更新の後は、すでに開いていたGitHubのタブを読み込み直してください（[既知の制限](#既知の制限)）。
 
@@ -171,7 +171,7 @@ npm run package   # dist/reposhout-<version>.zip と SHA-256
 
 | 種類 | コマンド | 内容 |
 |---|---|---|
-| 単体・オラクル | `npm run test:unit` | 手書きの期待値（URL方針・機微ルートの拒否・サフィックス保持・タイトル整形・切り詰めの安全性）に加え、`twitter-text` 3.1.0 を判定器として、生成した敵対的コーパスと突き合わせます |
+| 単体・オラクル | `npm run test:unit` | 手書きの期待値（URL方針・機微ルートの拒否・長さの上限〈超える投稿は切り詰めずに断る〉）に加え、`twitter-text` 3.1.0 を判定器として、生成した敵対的コーパスと突き合わせます |
 | 公式コーパス | `npm run test:conformance` | Twitter公式の `conformance/validate.yml` のうち**文字数の3節（44件）**を実際に走らせます。上流のコミットとSHA-256で固定して同梱しており、配布物には入りません |
 | 配布物の作成 | `npm run test:package` | 書き込みを1つずつ意図的に失敗させて、前の成果物が残ること・中途半端なものが残らないこと・`-dirty` で作ったZIPは記録上の名前も `-dirty` になることを検査します |
 | manifest・配布物 | 上に含まれる | Manifest V3 の妥当性、権限一覧（権限が増えると落ちます）、外部コードの混入検査、出荷ファイル一覧の固定 |
