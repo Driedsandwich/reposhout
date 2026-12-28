@@ -23,7 +23,7 @@ const BG = readFileSync(join(ROOT, 'src/background.js'), 'utf8');
 /* Chrome を丸ごと偽物にして service worker を読み込む */
 function mount({ queryResult = null, contentScript = true,
                 openFails = false, fakeTimers = false, fault = null,
-                badgeFault = null, createResult = 'ok', setFails = false,
+                badgeFault = null, firstColor = null, createResult = 'ok', setFails = false,
                 getFailsOnce = false, initialRecords = null } = {}) {
   const log = { opened: [], notified: [], badges: [], titles: [], colors: [], created: [] };
   const store = initialRecords ? { shareWindows: { ...initialRecords } } : {};
@@ -73,6 +73,7 @@ function mount({ queryResult = null, contentScript = true,
       async setBadgeBackgroundColor(o) {
         if (badgeFault === 'color') throw new Error('setBadgeBackgroundColor 不可');
         log.colors.push(o);
+        if (firstColor && log.colors.length === 1) await firstColor;
       },
       async setTitle(o) {
         if (badgeFault === 'title') throw new Error('setTitle 不可');
@@ -674,6 +675,23 @@ test('出したバッジは、色が失敗した後でもちゃんと消える�
   const cleared = log.badges.filter((b) => b.text === '');
   assert.equal(cleared.length, 1, '色が失敗するとバッジが消えないまま残る');
   assert.equal(cleared[0].tabId, 7);
+});
+
+test('色の応答が遅れても、消したバッジや付け直したバッジに前の案内を出さない', async () => {
+  for (const replace of [true, false]) {
+    const { promise, resolve } = Promise.withResolvers();
+    const { bg, log, advance } = mount({ fakeTimers: true, firstColor: promise });
+    const first = bg.flagTab(7, 'open_failed');
+    await new Promise((r) => setImmediate(r));
+    assert.equal(log.colors.length, 1);
+    if (replace) await bg.flagTab(7, 'esc_unavailable');
+    else advance(6000);
+    const expected = replace ? '[noticeEscUnavailable]' : '[actionTitle]';
+    assert.equal(log.titles.at(-1).title, expected);
+    resolve();
+    assert.equal(await first, true);
+    assert.equal(log.titles.at(-1).title, expected, '古い失敗の案内が後から戻った');
+  }
 });
 
 test('バッジ本体が失敗したときだけ、通知の失敗として扱う（R22-005）', async () => {

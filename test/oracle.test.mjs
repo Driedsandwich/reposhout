@@ -282,3 +282,23 @@ test('組み立てた投稿全体を、公式の判定器で280以下と確認�
     assert.equal(twitterText.parseTweet(draft).valid, true, `公式判定で invalid: ${off}`);
   }
 });
+
+test('末尾がドットのリポジトリでも、リンクが名前全体を含み、URLの重みは23になる', () => {
+  for (const name of ['project.', 'v1.0...', 'a' + '.'.repeat(99)]) {
+    const raw = 'https://github.com/owner/' + name;
+    const share = GXS.buildShare(raw);
+    assert.equal(share.text, 'owner/' + name);
+    const params = new URL(share.intentUrl).searchParams;
+    const url = params.get('url');
+    assert.equal(url, GXS.fallbackUrl(raw));
+    assert.equal(GXS.canonicalUrl(url), url);
+    const draft = params.get('text') + ' ' + url;
+    const link = twitterText.extractUrlsWithIndices(draft).at(-1);
+    assert.equal(link.url, url, '名前の末尾がリンクから外れた');
+    assert.equal(new URL(link.url).pathname.replace(/\/$/, ''), '/owner/' + name);
+    assert.equal(official(draft), official(share.text) + 1 + GXS.URL_WEIGHT);
+  }
+  assert.equal(GXS.canonicalUrl('https://github.com/owner/project/'), 'https://github.com/owner/project');
+  const issue = 'https://github.com/owner/project./issues/1';
+  assert.equal(GXS.canonicalUrl(issue), issue);
+});

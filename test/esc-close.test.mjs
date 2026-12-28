@@ -154,3 +154,14 @@ test('固定ウィンドウ名はどのソースのコードにも残ってい�
     assert.ok(!/window\.name/.test(code), `${f} に window.name が残っている`);
   }
 });
+
+test('変換を取り消した Esc を押し続けても、変換後のリピートで共有窓を閉じない', () => {
+  const { state, press } = mount({ answer: { isShareWindow: true } });
+  press({ isTrusted: true, isComposing: true, keyCode: 229 });
+  press({ isTrusted: true, repeat: true });
+  assert.equal(state.closed, false, '変換を取り消した同じキーで編集中の窓まで閉じた');
+  assert.equal(state.sent.length, 0);
+  /* 離してから、改めて押すと閉じる */
+  press({ isTrusted: true, repeat: false });
+  assert.equal(state.closed, true);
+});

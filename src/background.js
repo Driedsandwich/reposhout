@@ -298,9 +298,12 @@ async function flagTab(tabId, reason) {
   }
   scheduleBadgeCleanup(tabId);          // ★ 出した直後。色/説明文より前
   if (chrome.action.setBadgeBackgroundColor) {
+    var timer = badgeTimers[tabId];
     try {
       await chrome.action.setBadgeBackgroundColor({ tabId: tabId, color: '#B42318' });
     } catch (e) { /* 色が付かないだけ。通知は成立している */ }
+    // 応答を待つ間に消えた、または付け直されたバッジの説明文には触れない。
+    if (badgeTimers[tabId] !== timer) return true;
   }
   try {
     await chrome.action.setTitle({ tabId: tabId, title: titleFor(reason) });

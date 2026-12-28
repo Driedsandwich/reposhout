@@ -77,6 +77,8 @@
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     // 変換中（IME）の Esc は変換の取り消しなので拾わない
     if (event.isComposing || event.keyCode === 229) return;
+    // 変換を取り消した後も同じ Esc を押し続けている間は、窓を閉じない
+    if (event.repeat) return;
 
     isOurShareWindow(function (ours) {
       if (!ours) return;

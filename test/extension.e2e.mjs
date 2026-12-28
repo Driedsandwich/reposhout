@@ -473,7 +473,7 @@ describe('実拡張E2E', { concurrency: 1 }, () => {
    * 「開かない」だけでは経路が壊れていても通るので、同じ経路・同じ押し方で
    * 普通のクエリなら1つ開くことを対照として必ず見る。
    */
-  const clickShareOn = async (pageUrl) => {
+  const clickShareOn = async (pageUrl, beforeClick) => {
     const before = new Set((await targets()).map((t) => t.targetId));
     const { targetId: pageId } = await cdp.send('Target.createTarget', { url: pageUrl });
     const sessionId = await attach(pageId);
@@ -483,6 +483,7 @@ describe('実拡張E2E', { concurrency: 1 }, () => {
         { expression: '!!document.getElementById("gxs-share-btn")', returnByValue: true }, sessionId);
       return r.result.value === true;
     });
+    if (beforeClick) await beforeClick(sessionId);
     const boxRes = await cdp.send('Runtime.evaluate', {
       expression: `(() => { const r = document.getElementById('gxs-share-btn').getBoundingClientRect();
         return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()`,
@@ -503,6 +504,30 @@ describe('実拡張E2E', { concurrency: 1 }, () => {
     }
     return { pageId, opened };
   };
+
+  it('画面更新でボタンだけが消えても、新しいページを1回共有できる', async () => {
+    const result = await clickShareOn('https://github.com/first/repo', async (sid) => {
+      const changed = await cdp.send('Runtime.evaluate', { expression: `(() => {
+        history.pushState({}, '', '/second/project/issues/17');
+        const row = document.querySelector('ul[data-testid="repo-header-actions"]');
+        row.querySelector("#gxs-share-btn").remove();
+        return true;
+      })()` }, sid);
+      assert.equal(changed.result.value, true);
+      await waitFor('ボタンが1つに戻る', async () => {
+        const count = await cdp.send('Runtime.evaluate', {
+          expression: 'document.querySelectorAll("#gxs-share-li > #gxs-share-btn").length'
+        }, sid);
+        return count.result.value === 1;
+      });
+    });
+    assert.equal(result.opened.length, 1, 'ボタンを押しても共有窓が1つ開かなかった');
+    const params = new URL(result.opened[0].url).searchParams;
+    assert.equal(params.get('text'), 'Issue #17 · second/project');
+    assert.equal(params.get('url'), 'https://github.com/second/project/issues/17');
+    await cdp.send('Target.closeTarget', { targetId: result.opened[0].targetId });
+    await cdp.send('Target.closeTarget', { targetId: result.pageId });
+  });
 
   it('資格情報の形をしたパスでは投稿画面を開かず、理由を表示する（R12-001・R12-002）', async () => {
     const bad = await clickShareOn('https://github.com/o/r/blob/main/access_token=dummy-secret');
