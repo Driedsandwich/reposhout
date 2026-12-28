@@ -187,14 +187,14 @@
         showNotice('reload_required');
         return;
       }
+      var previousNoticeTimer = ownNotice && ownNotice.gxsTimer;
       chrome.runtime.sendMessage({ type: 'gxs:request-share' }, function (res) {
-        /*
-         * 届かない＝この content script が古い（拡張の更新直後など）。
-         * **ここで開かない。** 以前は素の window.open で開いていたので、
-         * 更新後も古い方針の共有が生き続けた。開かずに再読み込みを促す。
-         * 断った理由の案内は service worker が別に送ってくる。
-         */
-        if (chrome.runtime.lastError || !res) { showNotice('reload_required'); return; }
+        // 依頼を渡した後は、窓が開いてから応答だけが途切れた可能性もある。
+        if (chrome.runtime.lastError || !res || typeof res.ok !== 'boolean') {
+          // 待っている間に案内が表示されたなら、その内容を優先する。
+          if (!ownNotice || ownNotice.gxsTimer === previousNoticeTimer) showNotice('open_unknown');
+          return;
+        }
         /*
          * 第20回監査 R20-005。**service worker が案内を出せなかったときだけ**、
          * ここで定型の案内を出す（`notified` が true なら出さない＝二重にしない）。
@@ -339,6 +339,7 @@
   }
 
   var ownButton = null;
+  var ownWrapper = null;
 
   function buildButton() {
     var btn = document.createElement('button');
@@ -356,9 +357,19 @@
   function inject() {
     var container = findContainer();
     if (!container) return false;                      // 目印が無い＝何もしない
-    if (document.getElementById(LI_ID)) return true;   // 既にある＝二重注入しない
 
     try {
+      var wrapper = document.getElementById(LI_ID);
+      if (wrapper) {
+        // 置き直すのは、自分が作った器のボタンだけ。
+        if (wrapper === ownWrapper && wrapper.parentNode === container &&
+            wrapper.children.length === 0 && !document.getElementById(BTN_ID)) {
+          ownButton = buildButton();
+          wrapper.appendChild(ownButton);
+          matchSiblingHeight(container);
+        }
+        return true;
+      }
       ensureStyle();
       /*
        * 器のタグはコンテナに合わせる。リポジトリ側は <ul> なので <li>、
@@ -377,6 +388,7 @@
       li.appendChild(ownButton);
       matchSiblingLayout(li, container);
       container.prepend(li);                           // prepend＝ボタン群の左端
+      ownWrapper = li;
       matchSiblingHeight(container);
       // 隣のボタンのレイアウトが遅れて確定する場合に備えて数回だけ測り直す
       [100, 500, 1500].forEach(function (delay) {

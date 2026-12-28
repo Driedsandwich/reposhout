@@ -62,9 +62,10 @@ function makeEl(tag, seen) {
  *   contentReachable … service worker から画面の部品へ案内を届けられるか（tabs.sendMessage）
  *   badgeFails    … バッジの「!」を出せるか（setBadgeText）
  */
-function wire({ outcome = {}, contentReachable = true, badgeFails = false } = {}) {
+function wire({ outcome = {}, contentReachable = true, badgeFails = false, replyFault = null } = {}) {
   const notices = [];
   const badges = [];
+  const opened = [];
   const store = {};
   const swListeners = [];
   let onClicked = null, onCommand = null, contentOnMessage = null;
@@ -91,9 +92,10 @@ function wire({ outcome = {}, contentReachable = true, badgeFails = false } = {}
       async create() { if (outcome.openFails) throw new Error('cannot open tab'); return { id: 1000 }; }
     },
     windows: {
-      async create() {
+      async create({ url }) {
         if (outcome.openFails || outcome.createResult === 'throws') throw new Error('cannot open window');
         if (outcome.createResult === 'undefined') return undefined;
+        opened.push(url);
         return { id: 99, tabs: [{ id: 100 }] };
       },
       async remove() {}, onRemoved: { addListener() {} }
@@ -137,7 +139,13 @@ function wire({ outcome = {}, contentReachable = true, badgeFails = false } = {}
       /* 画面の部品 → service worker。本物の listener に渡し、本物の応答を返す */
       sendMessage(msg, cb) {
         let answered = false;
-        const respond = (r) => { if (!answered) { answered = true; if (cb) cb(r); } };
+        const respond = (r) => {
+          if (answered || !cb) return;
+          answered = true;
+          if (replyFault === 'disconnected') page.chrome.runtime.lastError = { message: 'Port closed' };
+          try { cb(replyFault === 'malformed' ? {} : replyFault ? undefined : r); }
+          finally { page.chrome.runtime.lastError = null; }
+        };
         let isAsync = false;
         for (const fn of swListeners) if (fn(msg, { tab: TAB }, respond) === true) isAsync = true;
         if (!isAsync) respond(undefined);
@@ -160,11 +168,30 @@ function wire({ outcome = {}, contentReachable = true, badgeFails = false } = {}
     toolbar: () => onClicked(TAB),
     shortcut: () => onCommand('share-to-x', TAB)
   };
-  return { notices, badges, entrances };
+  return { notices, badges, entrances, opened };
 }
 
 /* 非同期の処理（Promise の連鎖）が落ち着くまで待つ */
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+
+test('共有窓が開いた後に応答が途切れても、未送信と断言しない', async () => {
+  for (const replyFault of ['disconnected', 'empty', 'malformed']) {
+    const w = wire({ replyFault });
+    w.entrances.button();
+    await settle();
+    assert.equal(w.opened.length, 1);
+    assert.equal(new URL(w.opened[0]).searchParams.get('url'), TAB.url);
+    assert.deepEqual(w.notices, ['[noticeOpenUnknown]'], replyFault);
+  }
+});
+
+test('応答が途切れても、先に届いた Esc の案内を上書きしない', async () => {
+  const w = wire({ outcome: { setFails: true }, replyFault: 'disconnected' });
+  w.entrances.button();
+  await settle();
+  assert.equal(w.opened.length, 1);
+  assert.deepEqual(w.notices, ['[noticeEscUnavailable]']);
+});
 
 async function shareOnce(entrance, opts) {
   const w = wire(opts);

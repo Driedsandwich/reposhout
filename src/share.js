@@ -981,7 +981,8 @@
   /* 検査したパーツだけでパスを組み直す */
   function structuralPath(info) {
     var base = '/' + info.owner + '/' + info.name;
-    if (!info.section) return base;
+    // 末尾のドットが句読点としてリンクから外れると、別のリポジトリを指してしまう。
+    if (!info.section) return info.name.endsWith('.') ? base + '/' : base;
     if (info.number) return base + '/' + info.section + '/' + info.number;
     if (info.sha) return base + '/' + info.section + '/' + info.sha;
     return base + '/' + info.section;
