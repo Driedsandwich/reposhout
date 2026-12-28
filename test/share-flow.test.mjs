@@ -138,6 +138,14 @@ function wire({ outcome = {}, contentReachable = true, badgeFails = false, reply
       onMessage: { addListener(fn) { contentOnMessage = fn; } },
       /* 画面の部品 → service worker。本物の listener に渡し、本物の応答を返す */
       sendMessage(msg, cb) {
+        if (replyFault === 'no_receiver') {
+          page.chrome.runtime.lastError = {
+            message: 'Could not establish connection. Receiving end does not exist.'
+          };
+          try { cb(); }
+          finally { page.chrome.runtime.lastError = null; }
+          return;
+        }
         let answered = false;
         const respond = (r) => {
           if (answered || !cb) return;
@@ -191,6 +199,14 @@ test('応答が途切れても、先に届いた Esc の案内を上書きしな
   await settle();
   assert.equal(w.opened.length, 1);
   assert.deepEqual(w.notices, ['[noticeEscUnavailable]']);
+});
+
+test('共有の依頼先が無いときは、窓は開かず再読み込みを案内する', async () => {
+  const w = wire({ replyFault: 'no_receiver' });
+  w.entrances.button();
+  await settle();
+  assert.equal(w.opened.length, 0);
+  assert.deepEqual(w.notices, ['[noticeReloadRequired]']);
 });
 
 async function shareOnce(entrance, opts) {

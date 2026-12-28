@@ -65,6 +65,8 @@
     }, 120);
   }
 
+  var escCanceledComposition = false;
+
   function onKeyDown(event) {
     /*
      * 利用者が実際に押したキーだけを拾う（第27回監査 R27-013）。ページ側のスクリプトが
@@ -72,13 +74,17 @@
      * click と同じ扱いにする。isTrusted が読めない環境では従来どおり動かす。
      */
     if (event && event.isTrusted === false) return;
-    if (event.key !== 'Escape') return;
+    // IME が Esc を Process として渡す場合も、変換の取り消しとして扱う。
+    if (event.key !== 'Escape' && !(event.key === 'Process' && event.code === 'Escape')) return;
+    if (!event.repeat) escCanceledComposition = false;
     // 修飾キー付きの Esc は別操作なので拾わない
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    // 変換中（IME）の Esc は変換の取り消しなので拾わない
-    if (event.isComposing || event.keyCode === 229) return;
-    // 変換を取り消した後も同じ Esc を押し続けている間は、窓を閉じない
-    if (event.repeat) return;
+    if (event.isComposing || event.keyCode === 229 || event.key === 'Process') {
+      escCanceledComposition = true;
+      return;
+    }
+    // 同じ Esc で変換を取り消した場合だけ、押し続けても窓を閉じない。
+    if (escCanceledComposition) return;
 
     isOurShareWindow(function (ours) {
       if (!ours) return;

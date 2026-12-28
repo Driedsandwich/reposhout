@@ -190,9 +190,15 @@
       var previousNoticeTimer = ownNotice && ownNotice.gxsTimer;
       chrome.runtime.sendMessage({ type: 'gxs:request-share' }, function (res) {
         // 依頼を渡した後は、窓が開いてから応答だけが途切れた可能性もある。
-        if (chrome.runtime.lastError || !res || typeof res.ok !== 'boolean') {
+        var error = chrome.runtime.lastError;
+        if (error || !res || typeof res.ok !== 'boolean') {
           // 待っている間に案内が表示されたなら、その内容を優先する。
-          if (!ownNotice || ownNotice.gxsTimer === previousNoticeTimer) showNotice('open_unknown');
+          if (!ownNotice || ownNotice.gxsTimer === previousNoticeTimer) {
+            // 受け口が無ければ依頼は届いていないので、再読み込みを案内できる。
+            var noReceiver = error &&
+              error.message === 'Could not establish connection. Receiving end does not exist.';
+            showNotice(noReceiver ? 'reload_required' : 'open_unknown');
+          }
           return;
         }
         /*
