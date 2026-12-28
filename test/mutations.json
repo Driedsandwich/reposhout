@@ -2330,8 +2330,8 @@
       "file": "src/esc-close.js",
       "test": "test/esc-close.test.mjs",
       "desc": "合成の Escape を拒む行を外す",
-      "find": "    if (event && event.isTrusted === false) return;\n    if (event.key !== 'Escape') return;",
-      "replace": "    if (event.key !== 'Escape') return;",
+      "find": "    if (event && event.isTrusted === false) return;\n",
+      "replace": "",
       "expectedFailure": {
         "testName": "ページのスクリプトが作った Escape では照会すらしない（R27-013）",
         "diagnosticMarker": "GXS_MARK.X05"

@@ -115,7 +115,7 @@ Browser extensions that inject UI into GitHub have a habit of dying when GitHub 
 - **What it reads to place the button is a fixed set.** Whether the container exists, how its first child is built (`children`, `tagName`), three computed style values used for alignment (`display`, `cssFloat`, `marginRight`), and the neighbouring button's height. Not the page text, not form values, not the URL, not the title.
 - **It never inspects which buttons are present.** Signed-in and signed-out GitHub show different button sets; prepending to the container works identically for both, and for whatever GitHub adds next.
 - **The toolbar icon and keyboard shortcut build the post from the tab's URL alone.** They need no button and read nothing from the page, so they keep working even if the in-page button stops appearing. When they cannot share a page — or the window opens without Escape support — they ask the content script on that tab to show the status message described above.
-- If the in-page Share button loses the browser’s reply, it reports that the composer opening could not be confirmed. A status that appeared while waiting for the reply takes precedence.
+- If the in-page Share button cannot reach the extension, it asks you to reload the GitHub tab. If it loses the browser’s reply after sending the request, it reports that the composer opening could not be confirmed. A status that appeared while waiting for the reply takes precedence.
 - Colours are read from GitHub's own theme variables (`--button-default-*`), so light and dark mode follow automatically.
 
 ## Permissions

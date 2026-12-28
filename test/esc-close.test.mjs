@@ -156,12 +156,23 @@ test('固定ウィンドウ名はどのソースのコードにも残ってい�
 });
 
 test('変換を取り消した Esc を押し続けても、変換後のリピートで共有窓を閉じない', () => {
+  for (const ime of [
+    { isComposing: true, keyCode: 229 },
+    { key: 'Process', code: 'Escape', keyCode: 229 }
+  ]) {
+    const { state, press } = mount({ answer: { isShareWindow: true } });
+    press({ isTrusted: true, ...ime });
+    press({ isTrusted: true, repeat: true });
+    assert.equal(state.closed, false, '変換を取り消した同じキーで編集中の窓まで閉じた');
+    assert.equal(state.sent.length, 0);
+    /* 離してから、改めて押すと閉じる */
+    press({ isTrusted: true, repeat: false });
+    assert.equal(state.closed, true);
+  }
+});
+
+test('共有窓が最初の Esc を受け取れなかったときは、変換中でなければリピートで閉じる', () => {
   const { state, press } = mount({ answer: { isShareWindow: true } });
-  press({ isTrusted: true, isComposing: true, keyCode: 229 });
   press({ isTrusted: true, repeat: true });
-  assert.equal(state.closed, false, '変換を取り消した同じキーで編集中の窓まで閉じた');
-  assert.equal(state.sent.length, 0);
-  /* 離してから、改めて押すと閉じる */
-  press({ isTrusted: true, repeat: false });
-  assert.equal(state.closed, true);
+  assert.equal(state.closed, true, '押し続けた Esc が共有窓に届いても閉じなかった');
 });
