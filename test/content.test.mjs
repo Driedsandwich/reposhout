@@ -167,6 +167,27 @@ test('案内には、URL・パラメータ名・値を出さない（R22-001）'
   assert.equal(m.noticeEls().length, 1, '案内が積み上がっている（1つを使い回すはず）');
 });
 
+test('依頼先がないだけでは更新を断定せず、再読み込みを案内する', () => {
+  for (const lang of ['ja', 'en', null]) {
+    const m = mountContent({ container: makeEl('ul') });
+    const { runtime, i18n } = m.win.chrome;
+    if (lang) {
+      const messages = JSON.parse(readFileSync(join(ROOT, '_locales', lang, 'messages.json'), 'utf8'));
+      i18n.getMessage = (key) => messages[key].message;
+    }
+    runtime.sendMessage = (msg, cb) => {
+      runtime.lastError = { message: 'Could not establish connection. Receiving end does not exist.' };
+      cb();
+      runtime.lastError = null;
+    };
+    m.clickButton();
+    const text = m.noticeEls()[0].textContent;
+    assert.match(text, lang === 'ja' ? /再読み込み/ : /reload/i);
+    assert.doesNotMatch(text, /更新されました|was updated/i);
+    assert.match(text, lang === 'ja' ? /Xへは何も送っていません/ : /Nothing was sent to X/);
+  }
+});
+
 test('案内は数秒で自分から消える（R22-001）', () => {
   const m = mountContent({ container: null });
   m.notify('unsupported');

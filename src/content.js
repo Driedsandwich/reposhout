@@ -263,12 +263,9 @@
         'If a window did open, it may not close with Escape. Nothing else was sent to X.');
     }
     if (reason === 'reload_required') {
-      /*
-       * 拡張を更新した直後で、この画面に残っているのが古い部品（第16回監査 R16-003）。
-       * ここで開くと古い方針のまま外へ出るので、開かずに再読み込みを促す。
-       */
+      // 更新後の古い画面のほか、依頼先がない場合にも出すので原因は断定しない。
       return t('noticeReloadRequired',
-        'The extension was updated. Reload this GitHub tab and try again. Nothing was sent to X.');
+        'Reload this GitHub tab and try again. Nothing was sent to X.');
     }
     if (reason === 'esc_unavailable') {
       /*
