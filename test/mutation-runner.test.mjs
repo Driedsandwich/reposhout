@@ -25,6 +25,19 @@ const FAULT = pathToFileURL(join(ROOT, 'test/helpers/receipt-fault.mjs')).href;
  * ① 落ち方を区別する（第23回監査 R23-001）
  * ============================================================ */
 
+test('Node の既定の出力形式にかかわらず、落ちた検査を両方記録し、宣言した方の診断を残す', () => {
+  const { dir } = makeFixture([mut('T1', {
+    find: 'export const value = 1;\nexport const other = 2;',
+    replace: 'export const value = 9;\nexport const other = 8;'
+  })]);
+  const r = runRunner(dir);
+  const result = of(r, 'T1');
+  assert.deepEqual(result.failedTestNames, [WANT, OTHER], r.stdout);
+  assert.equal(result.expectedFailureDetail.name, WANT);
+  assert.match(result.matchedBody, /GXS_MARK\.WANT/);
+  assert.equal(r.exitCode, 0, r.stdout);
+});
+
 test('落ちた理由を区別する——構文・import・setup・別テストを検知にしない（R23-001）', () => {
   const dir = makeFixture([
     mut('K1'),                                     /* 意図した検査が落ちる */

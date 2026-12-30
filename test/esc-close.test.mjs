@@ -176,3 +176,15 @@ test('共有窓が最初の Esc を受け取れなかったときは、変換中
   press({ isTrusted: true, repeat: true });
   assert.equal(state.closed, true, '押し続けた Esc が共有窓に届いても閉じなかった');
 });
+
+test('修飾キーだけを先に離しても、押し続けている Esc では共有窓を閉じない', () => {
+  for (const mod of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+    const { state, press } = mount({ answer: { isShareWindow: true } });
+    press({ isTrusted: true, [mod]: true });
+    press({ isTrusted: true, repeat: true });
+    assert.equal(state.closed, false, mod);
+    assert.equal(state.sent.length, 0, mod);
+    press({ isTrusted: true, repeat: false });
+    assert.equal(state.closed, true, mod);
+  }
+});

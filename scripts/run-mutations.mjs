@@ -713,7 +713,8 @@ function runTest(rel) {
     stdoutSha256: null, stderrSha256: null };
   let stdout = '', stderr = '';
   try {
-    stdout = execFileSync(process.execPath, ['--test', rel],
+    // 失敗の診断を TAP で読むため、Node の既定の出力形式に任せない。
+    stdout = execFileSync(process.execPath, ['--test', '--test-reporter=tap', rel],
       { cwd: ROOT, stdio: 'pipe', timeout: timeoutMs, encoding: 'utf8', env: CHILD_ENV }) || '';
     out.exitCode = 0;
     out.passed = true;

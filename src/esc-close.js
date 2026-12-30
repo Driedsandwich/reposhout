@@ -65,7 +65,7 @@
     }, 120);
   }
 
-  var escCanceledComposition = false;
+  var ignoreEscRepeat = false;
 
   function onKeyDown(event) {
     /*
@@ -76,15 +76,14 @@
     if (event && event.isTrusted === false) return;
     // IME が Esc を Process として渡す場合も、変換の取り消しとして扱う。
     if (event.key !== 'Escape' && !(event.key === 'Process' && event.code === 'Escape')) return;
-    if (!event.repeat) escCanceledComposition = false;
-    // 修飾キー付きの Esc は別操作なので拾わない
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.isComposing || event.keyCode === 229 || event.key === 'Process') {
-      escCanceledComposition = true;
+    if (!event.repeat) ignoreEscRepeat = false;
+    // 修飾キーを先に離した後も、変換を取り消した後も、同じ押下の続きでは閉じない。
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.isComposing || event.keyCode === 229 || event.key === 'Process') {
+      ignoreEscRepeat = true;
       return;
     }
-    // 同じ Esc で変換を取り消した場合だけ、押し続けても窓を閉じない。
-    if (escCanceledComposition) return;
+    if (ignoreEscRepeat) return;
 
     isOurShareWindow(function (ours) {
       if (!ours) return;

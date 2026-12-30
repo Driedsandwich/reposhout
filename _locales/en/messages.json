@@ -40,7 +40,7 @@
     "description": "Shown when the popup window opened but could not be recorded, so Escape will not close it (R24-003). Must not include the URL or any value."
   },
   "noticeReloadRequired": {
-    "message": "The extension was updated. Reload this GitHub tab and try again. Nothing was sent to X.",
-    "description": "Shown when the page still runs an old content script after an update (R16-003). Must not include the URL or any value."
+    "message": "Reload this GitHub tab and try again. Nothing was sent to X.",
+    "description": "Shown when the content script is outdated or cannot reach the extension. Must not include the URL or any value."
   }
 }
