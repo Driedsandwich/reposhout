@@ -3253,11 +3253,11 @@
       "id": "X82",
       "file": "src/share.js",
       "test": "test/share.test.mjs",
-      "desc": "名前を知らない業者の鍵の判定を呼ばない",
-      "find": "    if (looksLikeRandomRun(text)) return true;\n",
-      "replace": "",
+      "desc": "単語らしくない断片の数で決める判定（第30回監査の対象にあった物）を戻す",
+      "find": "    ASSIGNMENT_RE.lastIndex = 0;\n    var m;\n",
+      "replace": "    var mx = String(text).match(/[A-Za-z0-9]{20,}/g) || [];\n    for (var mi = 0; mi < mx.length; mi++) {\n      var mr = mx[mi];\n      if (/[A-Z]/.test(mr) && /[a-z]/.test(mr) && (mr.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+/g) || []).filter(function (p) { return p.length === 1 || (p.length <= 3 && /[a-z]/.test(p) && !/[aeiouy]/i.test(p)); }).length * 7 > mr.length) return true;\n    }\n    ASSIGNMENT_RE.lastIndex = 0;\n    var m;\n",
       "expectedFailure": {
-        "testName": "名前を知らない業者の鍵でも、大小文字と数字が細かく入れ替わる長い列は止める",
+        "testName": "名前の見た目の統計では止めない（R30-001・知らない業者の鍵は形だけでは見つけない）",
         "diagnosticMarker": "GXS_MARK.X82"
       }
     },
@@ -3265,9 +3265,9 @@
       "id": "X83",
       "file": "src/share.js",
       "test": "test/share.test.mjs",
-      "desc": "単語らしくない断片の線を下げて普通の名前まで止める",
-      "find": "var RANDOM_RUN_CHARS_PER_FRAGMENT = 7;",
-      "replace": "var RANDOM_RUN_CHARS_PER_FRAGMENT = 30;",
+      "desc": "大小文字と数字の入れ替わりの細かさで決める判定（第29回監査の対象にあった物）を戻す",
+      "find": "    ASSIGNMENT_RE.lastIndex = 0;\n    var m;\n",
+      "replace": "    var mx = String(text).match(/[A-Za-z0-9]{20,}/g) || [];\n    for (var mi = 0; mi < mx.length; mi++) {\n      var mr = mx[mi];\n      if (/[A-Z]/.test(mr) && /[a-z]/.test(mr) && (mr.match(/[A-Z](?=[a-z0-9])|[a-z](?=[A-Z0-9])|[0-9](?=[A-Za-z])/g) || []).length / (mr.length - 1) >= 0.4) return true;\n    }\n    ASSIGNMENT_RE.lastIndex = 0;\n    var m;\n",
       "expectedFailure": {
         "testName": "短い語・略語・版番号をつないだ普通の名前を、鍵と見誤らない（R29-001）",
         "diagnosticMarker": "GXS_MARK.X83"
@@ -3313,11 +3313,11 @@
       "id": "X87",
       "file": "src/share.js",
       "test": "test/share.test.mjs",
-      "desc": "断片を見ず、大小文字の混ざる長い名前を全部止める",
-      "find": "      if (unwordlyFragments(run) * RANDOM_RUN_CHARS_PER_FRAGMENT > run.length) return true;",
-      "replace": "      return true;",
+      "desc": "大小文字の混ざる長い名前を全部止める判定を足す",
+      "find": "    ASSIGNMENT_RE.lastIndex = 0;\n    var m;\n",
+      "replace": "    var mx = String(text).match(/[A-Za-z0-9]{20,}/g) || [];\n    for (var mi = 0; mi < mx.length; mi++) {\n      var mr = mx[mi];\n      if (/[A-Z]/.test(mr) && /[a-z]/.test(mr) && true) return true;\n    }\n    ASSIGNMENT_RE.lastIndex = 0;\n    var m;\n",
       "expectedFailure": {
-        "testName": "鍵の形に似た普通の名前は、今までどおり共有できる（上の2件の逆方向）",
+        "testName": "鍵の形に似た普通の名前は、今までどおり共有できる（業者の形の逆方向）",
         "diagnosticMarker": "GXS_MARK.X87"
       }
     },
@@ -3373,11 +3373,11 @@
       "id": "X93",
       "file": "src/share.js",
       "test": "test/share.test.mjs",
-      "desc": "4字以上の略語（Http・Mqtt）も単語らしくない断片に数える",
-      "find": "      else if (part.length <= 3 && ",
-      "replace": "      else if (",
+      "desc": "1字だけの断片の多さで決める判定を足す（短い略語は通るが、数字入りの略語が止まる）",
+      "find": "    ASSIGNMENT_RE.lastIndex = 0;\n    var m;\n",
+      "replace": "    var mx = String(text).match(/[A-Za-z0-9]{20,}/g) || [];\n    for (var mi = 0; mi < mx.length; mi++) {\n      var mr = mx[mi];\n      if (/[A-Z]/.test(mr) && /[a-z]/.test(mr) && (mr.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+/g) || []).filter(function (p) { return p.length === 1; }).length * 5 > mr.length) return true;\n    }\n    ASSIGNMENT_RE.lastIndex = 0;\n    var m;\n",
       "expectedFailure": {
-        "testName": "短い語・略語・版番号をつないだ普通の名前を、鍵と見誤らない（R29-001）",
+        "testName": "名前の見た目の統計では止めない（R30-001・知らない業者の鍵は形だけでは見つけない）",
         "diagnosticMarker": "GXS_MARK.X93"
       }
     },
@@ -3398,8 +3398,8 @@
       "file": "src/share.js",
       "test": "test/share.test.mjs",
       "desc": "語の途中の sk- も鍵の頭と読む",
-      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*[A-Za-z0-9]{16,}/,",
-      "replace": "    /sk-(?:[A-Za-z0-9]+[_\\-]+)*[A-Za-z0-9]{16,}/,",
+      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*(?=[A-Za-z]*[0-9])[A-Za-z0-9]{16,}/,",
+      "replace": "    /sk-(?:[A-Za-z0-9]+[_\\-]+)*(?=[A-Za-z]*[0-9])[A-Za-z0-9]{16,}/,",
       "expectedFailure": {
         "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
         "diagnosticMarker": "GXS_MARK.X95"
@@ -3410,8 +3410,8 @@
       "file": "src/share.js",
       "test": "test/share.test.mjs",
       "desc": "sk- の後ろがハイフンでつないだ短い語だけでも鍵と読む",
-      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*[A-Za-z0-9]{16,}/,",
-      "replace": "    /(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9_\\-]{16,}/,",
+      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*(?=[A-Za-z]*[0-9])[A-Za-z0-9]{16,}/,",
+      "replace": "    /(?:^|[^A-Za-z0-9])sk-(?![A-Za-z]{16})[A-Za-z0-9_\\-]{16,}/,",
       "expectedFailure": {
         "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
         "diagnosticMarker": "GXS_MARK.X96"
@@ -3422,8 +3422,32 @@
       "file": "src/share.js",
       "test": "test/share.test.mjs",
       "desc": "sk- の検出を、区切りの無い形だけにする",
-      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*[A-Za-z0-9]{16,}/,",
-      "replace": "    /(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9]{16,}/,",
+      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*(?=[A-Za-z]*[0-9])[A-Za-z0-9]{16,}/,",
+      "replace": "    /(?:^|[^A-Za-z0-9])sk-(?=[A-Za-z]*[0-9])[A-Za-z0-9]{16,}/,",
+      "expectedFailure": {
+        "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
+        "diagnosticMarker": "GXS_MARK.X97"
+      }
+    },
+    {
+      "id": "X98",
+      "file": "src/share.js",
+      "test": "test/share.test.mjs",
+      "desc": "sk- の後ろの連なりに数字を求めず、長い1語の名前も鍵と読む",
+      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*(?=[A-Za-z]*[0-9])[A-Za-z0-9]{16,}/,",
+      "replace": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*[A-Za-z0-9]{16,}/,",
+      "expectedFailure": {
+        "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
+        "diagnosticMarker": "GXS_MARK.X98"
+      }
+    },
+    {
+      "id": "X99",
+      "file": "src/share.js",
+      "test": "test/share.test.mjs",
+      "desc": "SG. の形を検出器から外す",
+      "find": "    /(?:^|[^A-Za-z0-9])SG\\.[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}/",
+      "replace": "    /(?!)/",
       "expectedFailure": {
         "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
         "diagnosticMarker": "GXS_MARK.X97"

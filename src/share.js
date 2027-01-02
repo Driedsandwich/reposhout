@@ -701,10 +701,11 @@
     /-----BEGIN[ A-Z]*PRIVATE KEY/,                        // PEM
     /glpat-[A-Za-z0-9_\-]{10,}/,                           // GitLab
     /*
-     * `sk-` は語の途中にもある（`task-`・`disk-`・`flask-`）。語の頭にあり、その後に区切りの無い
-     * 16字以上の連なりを含むものだけを鍵とみなす（`task-management-system` を止めていた・2027-01-02）。
+     * `sk-` は語の途中にもある（`task-`・`disk-`・`flask-`）。語の頭にあり、その後に**数字を含む、
+     * 区切りの無い16字以上の連なり**があるものだけを鍵とみなす（`task-management-system` や
+     * `sk-internationalization` は普通の名前）。
      */
-    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\-]+)*[A-Za-z0-9]{16,}/,   // OpenAI / Anthropic 等
+    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\-]+)*(?=[A-Za-z]*[0-9])[A-Za-z0-9]{16,}/,   // OpenAI / Anthropic 等
     /sk_(?:live|test)_[A-Za-z0-9]{10,}/,                   // Stripe
     /rk_(?:live|test)_[A-Za-z0-9]{20,}/,                   // Stripe 制限付きの鍵
     /whsec_[A-Za-z0-9]{20,}/,                              // Stripe webhook の署名の鍵
@@ -717,43 +718,11 @@
   ];
 
   /*
-   * 定義の外の業者の鍵は、大小文字と数字が細かく入れ替わる乱数の列が多い。その形を拾うための線。
-   * 入れ替わりの細かさだけで決めると、`HowToUseGitAndGitHub` のように短い単語をつないだ普通の名前も
-   * 止まる（第29回監査 R29-001）。大文字の始まりで区切ると、単語なら断片に母音があり、乱数なら
-   * 1字だけの断片や母音の無い断片が並ぶので、その多さで決める。
-   * 実在の所有者名/リポジトリ名 7,910 組で誤って止めた物は 0 件。乱数の英数字（20〜48字）は
-   * 85〜93%、英字だけの乱数（24〜40字）は 約7割 を拾った（2027-01-02 に実測）。残りと、小文字だけの鍵は拾えない。
+   * **知らない業者の鍵を「乱数らしさ」で拾う判定は置かない**（第30回監査 R30-001）。
+   * 大小文字の入れ替わりでも、単語らしくない断片の数でも、線の引き方を変えるたびに普通の名前
+   * （`HowToUseGitAndGitHub`・`QtQmlCppApplications`）が止まった。普通の名前を止めない線では
+   * 乱数もほとんど拾えない（2027-01-02 に実測）。止めるのは、上の表にある業者の形だけ。
    */
-  var RANDOM_RUN_MIN_LENGTH = 20;
-  var RANDOM_RUN_CHARS_PER_FRAGMENT = 7;
-
-  /* 英数字の連なりだけを見て、単語らしくない断片が多いものを鍵とみなす */
-  function looksLikeRandomRun(text) {
-    var runs = String(text).match(/[A-Za-z0-9]+/g);
-    if (!runs) return false;
-    for (var i = 0; i < runs.length; i++) {
-      var run = runs[i];
-      if (run.length < RANDOM_RUN_MIN_LENGTH) continue;
-      if (!/[A-Z]/.test(run) || !/[a-z]/.test(run)) continue;
-      if (unwordlyFragments(run) * RANDOM_RUN_CHARS_PER_FRAGMENT > run.length) return true;
-    }
-    return false;
-  }
-
-  /*
-   * 単語らしくない断片の数。1字だけの英字と、母音の無い3字までの断片（`Kq`・`xF` の類）。
-   * 大文字だけの略語（CSV・SQL）、4字以上の略語（Http・Mqtt）、数字は数えない。
-   */
-  function unwordlyFragments(run) {
-    var parts = run.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+/g) || [];
-    var n = 0;
-    for (var i = 0; i < parts.length; i++) {
-      var part = parts[i];
-      if (part.length === 1) n++;
-      else if (part.length <= 3 && /[a-z]/.test(part) && !/[aeiouy]/i.test(part)) n++;
-    }
-    return n;
-  }
 
   /* 制御文字。普通のURLには入らない */
   var CONTROL_RE = /[\u0000-\u001F\u007F]/;
@@ -812,7 +781,6 @@
     for (var i = 0; i < CREDENTIAL_TOKEN_RES.length; i++) {
       if (CREDENTIAL_TOKEN_RES[i].test(text)) return true;
     }
-    if (looksLikeRandomRun(text)) return true;
     ASSIGNMENT_RE.lastIndex = 0;
     var m;
     while ((m = ASSIGNMENT_RE.exec(text)) !== null) {

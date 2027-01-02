@@ -388,16 +388,41 @@ test('検出器に無かった業者の形を、所有者名とリポジトリ�
   for (const u of urls) assertRefusedAtExit(u, 'GXS_MARK.X81');
 });
 
-test('名前を知らない業者の鍵でも、大小文字と数字が細かく入れ替わる長い列は止める', () => {
-  /* 接頭辞の無い乱数の列と、知らない接頭辞の付いた列 */
-  const tail = 'Zx8Kq2Lm9Vb4Nc7Hd1Fs6Gt3Jw5Ry0Pe';
-  const urls = [tail, J('acme', '_', tail), J('acme', '-', tail), J('k', '.', tail)]
-    .flatMap((seg) => SHARE_ROUTES('o', seg));
-  urls.push(...SHARE_ROUTES(J('acme', '-', tail), 'r'));
-  for (const u of urls) assertRefusedAtExit(u, 'GXS_MARK.X82');
+test('名前の見た目の統計では止めない（R30-001・知らない業者の鍵は形だけでは見つけない）', () => {
+  /*
+   * 第30回監査 R30-001。大小文字の入れ替わりや、単語らしくない断片の数で「乱数らしさ」を決める判定は、
+   * 線をどこに引いても、短い技術略語をつないだ普通の名前を止めた（QtQmlCppApplications など）。
+   * 普通の名前を止めない線では、乱数もほとんど拾えない（2027-01-02 に実測）。だから判定ごと外した。
+   * ここは**乱数にしか見えない名前でも共有できる**ことまで約束する。止めるのは業者の分かっている形だけ。
+   */
+  const audit = ['QtQmlCppApplications', 'CppGtkGdkApplication', 'CppQmlGtkApplication', 'RtlFftDspApplication'];
+  for (const name of audit) {
+    for (const seg of [name, name.toLowerCase(), name.replace(/(?<=[a-z])(?=[A-Z])/g, '-')]) {
+      for (const u of [...SHARE_ROUTES('owner', seg), ...SHARE_ROUTES(seg, 'repo')]) {
+        const r = GXS.buildShareResult(u);
+        assert.ok(r.ok, `GXS_MARK.X82 短い略語をつないだ名前を拒否した: ${seg} → ${r.reason}`);
+        assert.ok(GXS.fallbackUrl(u), `URLだけの経路が止まった: ${seg}`);
+      }
+    }
+  }
+  /* 略語・数字入りの略語・1字の語を、並べ方を変えて総当たりで組む（個別の名前の例外では通らない） */
+  const abbr = ['Qt', 'Qml', 'Cpp', 'Gtk', 'Rtl', 'Fft', 'Xml', 'Js', 'Db', 'Sql', 'Http', 'Mqtt', 'C', 'R', 'A',
+                'Mp3', 'K8s', 'I18n', 'L10n', 'A11y', 'E2e', 'S3', 'X11', 'P2p', 'Arm64'];
+  let made = 0;
+  for (const a of abbr) for (const b of abbr) for (const c of abbr) for (const w of ['Application', 'Toolkit', '']) {
+    const name = `${a}${b}${c}${abbr[made % abbr.length]}${w}`;
+    made += 1;
+    const r = GXS.buildShareResult(`https://github.com/o/${name}`);
+    assert.ok(r.ok, `GXS_MARK.X93 略語を並べた名前を拒否した: ${name} → ${r.reason}`);
+  }
+  assert.equal(made, 25 ** 3 * 3, '総当たりの数が違う');
+  const noise = 'Zx8Kq2Lm9Vb4Nc7Hd1Fs6Gt3Jw5Ry0Pe';
+  for (const u of [...SHARE_ROUTES('o', noise), ...SHARE_ROUTES(noise, 'r')]) {
+    assert.ok(GXS.buildShareResult(u).ok, '乱数に見えるだけの名前を止めた（業者の形ではない）');
+  }
 });
 
-test('鍵の形に似た普通の名前は、今までどおり共有できる（上の2件の逆方向）', () => {
+test('鍵の形に似た普通の名前は、今までどおり共有できる（業者の形の逆方向）', () => {
   /*
    * 実在する名前を含む。業者の接頭辞で始まる短い名前・区切りの多い長い名前・
    * 単語をつないだ長い名前・コミットのSHA（小文字と数字だけ）は止めない。
@@ -432,7 +457,7 @@ test('短い語・略語・版番号をつないだ普通の名前を、鍵と�
   for (const name of names) {
     for (const u of [...SHARE_ROUTES('owner', name), ...SHARE_ROUTES(name, 'repo')]) {
       const r = GXS.buildShareResult(u);
-      assert.ok(r.ok, `${name.startsWith('Mqtt') ? 'GXS_MARK.X93' : 'GXS_MARK.X83'} 普通の名前を鍵と見誤った: ${name} → ${r.reason}`);
+      assert.ok(r.ok, `GXS_MARK.X83 普通の名前を鍵と見誤った: ${name} → ${r.reason}`);
     }
   }
 });
@@ -443,20 +468,35 @@ test('語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵�
    * 読んでいたので、`task-`・`disk-`・`flask-` の後ろが 16字以上ある名前を全部止めていた。
    */
   const names = ['task-management-system', 'flask-rest-api-tutorial', 'disk-usage-analyzer-rust',
-                 'helpdesk-ticketing-system', 'risk-assessment-framework', 'task-internationalization-demo', 'MSG.NetworkLibrary.Extensions'];
+                 'helpdesk-ticketing-system', 'risk-assessment-framework', 'task-internationalization-demo', 'task-internationalization2024', 'MSG.NetworkLibrary.Extensions'];
   for (const name of names) {
     for (const u of SHARE_ROUTES('o', name)) {
       const r = GXS.buildShareResult(u);
       assert.ok(r.ok, `GXS_MARK.X95 語の途中を鍵の頭と読んだ: ${name} → ${r.reason}`);
     }
   }
+  for (const name of ['sk-internationalization', 'sk-internationalization-demo-v2', 'sk-learnextensionspackage']) {
+    assert.ok(GXS.buildShareResult(`https://github.com/o/${name}`).ok, `GXS_MARK.X98 長い1語の名前を鍵と見誤った: ${name}`);
+  }
   for (const name of ['sk-learn-tutorial-notebooks', 'sk-management-of-small-words']) {
     assert.ok(GXS.buildShareResult(`https://github.com/o/${name}`).ok, `GXS_MARK.X96 短い語だけの名前を鍵と見誤った: ${name}`);
   }
-  /* 対照: 語の頭にある本物の形は、区切りの後ろでも、鍵の中にハイフンがあっても止める */
-  for (const seg of [J('sk', '-', KEY_TAIL_LOWER), J('sk', '-proj-', KEY_TAIL_MIXED), J('sk', '-ant-api03-', KEY_TAIL_LOWER),
-                     J('my_sk', '-', KEY_TAIL_LOWER), J('sk', '-proj-', 'Ab-9_x-', KEY_TAIL_LOWER),
-                     J('SG', '.', `${KEY_TAIL_LOWER}.${KEY_TAIL_LOWER}`)]) {
+  /*
+   * 対照。止めると約束する `sk-` の形は「語の頭の sk- の後に、数字を含む、区切りの無い16字以上の英数字がある」。
+   * `SG.` は「語の頭の SG. の後に、10字以上の連なりがピリオドを挟んで2つある」。
+   * リポジトリ名と（文字の規則に収まる形は）所有者名の両方の位置、パーセントで書いた形でも止める。
+   */
+  const tail = 'abc4defghijklmnopqrstuvw';
+  const repoSegs = [J('sk', '-', tail), J('sk', '-proj-', KEY_TAIL_MIXED), J('sk', '-ant-api03-', tail),
+                    J('my_sk', '-', tail), J('sk', '-proj-', 'Ab-9_x-', tail),
+                    J('SG', '.', `${tail}.${tail}`), J('my-SG', '.', `${tail}.${tail}`)];
+  for (const seg of repoSegs) {
+    for (const u of SHARE_ROUTES('o', seg)) assertRefusedAtExit(u, 'GXS_MARK.X97');
+  }
+  for (const seg of [J('sk', '-', tail), J('sk', '-proj-', tail), J('sk', '-ant-api03-', tail), J('my-sk', '-', tail)]) {
+    for (const u of SHARE_ROUTES(seg, 'r')) assertRefusedAtExit(u, 'GXS_MARK.X97');
+  }
+  for (const seg of [J('%73k', '-', tail), J('sk', '%2D', tail), J('%2573k', '-proj-', tail), J('SG', '%2E', `${tail}.${tail}`)]) {
     for (const u of SHARE_ROUTES('o', seg)) assertRefusedAtExit(u, 'GXS_MARK.X97');
   }
 });
