@@ -3452,6 +3452,18 @@
         "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
         "diagnosticMarker": "GXS_MARK.X99"
       }
+    },
+    {
+      "id": "X100",
+      "file": "src/share.js",
+      "test": "test/share.test.mjs",
+      "desc": "sk- の形を、所有者名の位置では見ない",
+      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*(?=[A-Za-z]*[0-9])[A-Za-z0-9]{16,}/,",
+      "replace": "    /\\/[^\\/]+\\/(?:[^\\/]*[^A-Za-z0-9])?sk-(?:[A-Za-z0-9]+[_\\-]+)*(?=[A-Za-z]*[0-9])[A-Za-z0-9]{16,}/,",
+      "expectedFailure": {
+        "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
+        "diagnosticMarker": "GXS_MARK.X100"
+      }
     }
   ]
 }

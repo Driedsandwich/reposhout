@@ -496,10 +496,10 @@ test('語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵�
     for (const u of SHARE_ROUTES('o', seg)) assertRefusedAtExit(u, 'GXS_MARK.X97');
   }
   for (const seg of [J('sk', '-', tail), J('sk', '-proj-', tail), J('sk', '-ant-api03-', tail), J('my-sk', '-', tail)]) {
-    for (const u of SHARE_ROUTES(seg, 'r')) assertRefusedAtExit(u, 'GXS_MARK.X97');
+    for (const u of SHARE_ROUTES(seg, 'r')) assertRefusedAtExit(u, 'GXS_MARK.X100');
   }
   for (const seg of [J('%73k', '-', tail), J('sk', '%2D', tail), J('%2573k', '-proj-', tail)]) {
-    for (const u of SHARE_ROUTES('o', seg)) assertRefusedAtExit(u, 'GXS_MARK.X97');
+    for (const u of SHARE_ROUTES('o', seg)) assertRefusedAtExit(u, 'パーセントで書いた形:');
   }
 });
 
