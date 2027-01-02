@@ -2512,14 +2512,19 @@ const PASTE_LIMIT = 1000;
 const pastedLength = (text) => text.length + (text.match(/\n/g) || []).length;
 const PASTE_FIELDS = ['### Single purpose', '**activeTab**', '**storage**', '**Host permission justification**'];
 
-/* §3 の見出しの直後のコードブロックを、貼る文そのものとして取り出す */
+/*
+ * §3 の見出しの下のコードブロックを、貼る文そのものとして取り出す。
+ * 探すのは**次の見出しの手前まで**。後ろ全体から探すと、貼る文が消えた欄で隣の欄の文を読む（第29回監査 R29-005）。
+ */
 function pasteField(body, heading) {
   const from = body.indexOf('## 3. Privacy practices タブ');
   const section = body.slice(from, body.indexOf('\n## 4.', from));
-  const at = section.indexOf(heading);
+  const at = section.indexOf(`\n${heading}`);
   if (from < 0 || at < 0) return null;
-  const m = /\n```\n([\s\S]*?)\n```/.exec(section.slice(at));
-  return m ? m[1] : null;
+  const rest = section.slice(at + 1 + heading.length);
+  const next = rest.search(/\n(?:#{1,6} |\*\*)/);
+  const m = /\n```\n([\s\S]*?)\n```/.exec(next < 0 ? rest : rest.slice(0, next));
+  return m && m[1].trim() ? m[1] : null;
 }
 
 function pasteFieldProblems(body) {
@@ -2551,4 +2556,19 @@ test('貼る欄の字数の検査が、上限を1字超えた文・無い欄・�
   assert.equal(pasteFieldProblems(make(`${'a'.repeat(499)}\n${'a'.repeat(500)}`)).length, 1, '改行を1字と数えて通した');
   assert.equal(pasteFieldProblems(make('ok').replace('**storage**', '')).length, 1, '欄が無い原稿を通した');
   assert.equal(pasteFieldProblems(make('ok', '\n**Host permission: x.com**\n')).length, 1, 'サイトごとに分けた原稿を通した');
+});
+
+test('見出しだけ残して貼る文を消した欄を、次の欄の文で埋め合わせない（R29-005）', () => {
+  /* 第29回監査 R29-005。見出しの後ろの最初のコードブロックを探すだけだったので、隣の欄の文を読んだ */
+  const body = read('store/LISTING.md');
+  for (const h of PASTE_FIELDS) {
+    const text = pasteField(body, h);
+    assert.ok(text, `題材が当たっていない: ${h}`);
+    for (const [name, to] of [['ブロックごと', ''], ['中身だけ', '\n```\n\n```'], ['空白だけ', '\n```\n   \n```']]) {
+      const cut = body.replace(`\n\`\`\`\n${text}\n\`\`\``, () => to);
+      assert.notEqual(cut, body, `題材が当たっていない: ${h}`);
+      assert.deepEqual(pasteFieldProblems(cut), [`${h}: 貼る文が無い`],
+        `GXS_MARK.X91 貼る文の無い欄を見逃した（${h}・${name}）: ${JSON.stringify(pasteFieldProblems(cut))}`);
+    }
+  }
 });

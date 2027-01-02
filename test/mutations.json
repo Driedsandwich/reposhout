@@ -1705,7 +1705,7 @@
       "id": "W03",
       "file": "scripts/run-mutations.mjs",
       "find": "    rec.body = body.join('\\n');",
-      "replace": "    rec.body = output;",
+      "replace": "    rec.body = `${body.join('\\n')}\\n${output}`;",
       "test": "test/mutation-evidence.test.mjs",
       "desc": "目印を出力全体から探せるようにする",
       "expectedFailure": {
@@ -2954,8 +2954,8 @@
       "file": "test/manifest.test.mjs",
       "test": "test/manifest.test.mjs",
       "desc": "検証器を run の中でなくステップ全体から探す（name にだけ残っても通す）",
-      "find": "    const step = steps.find((st) => runLines(st.keys.run).some((l) => l === cmd || l.startsWith(`${cmd} `)));",
-      "replace": "    const step = steps.find((st) => JSON.stringify(st.keys).includes(cmd.split('/').pop()));",
+      "find": "    const step = steps.find((st) => JSON.stringify(runLines(st.keys.run)) === JSON.stringify(want));",
+      "replace": "    const step = steps.find((st) => JSON.stringify(st.keys).includes(want[want.length - 1].split(' ').find((w) => /^(?:scripts|test:)/.test(w)).split('/').pop()));",
       "expectedFailure": {
         "testName": "CI の構造の読み手が、キーの順・名前だけの検証器・束の重なりを見逃さない（R28-005）",
         "diagnosticMarker": "GXS_MARK.X57"
@@ -3097,8 +3097,8 @@
       "id": "X69",
       "file": "scripts/run-mutations.mjs",
       "test": "test/mutation-evidence.test.mjs",
-      "desc": "Node の自動の見出しや比べた値の差分にだけ出た目印でも検知にする",
-      "find": "  if (String(hits[0].body || '').includes(marker) && !explicitMessage(hits[0].body).includes(marker)) {",
+      "desc": "目印が明示したメッセージの先頭に無くても検知にする",
+      "find": "  if (!markerLeadsMessage(savedBody, marker)) {",
       "replace": "  if (false) {",
       "expectedFailure": {
         "testName": "目印が入れ子の比べた値（オブジェクト・配列・Map・Set）に出ているだけでも、検知にしない（R28-002・R28-106）",
@@ -3110,8 +3110,8 @@
       "file": "scripts/lib/test-decls.mjs",
       "test": "test/mutation-evidence.test.mjs",
       "desc": "範囲が1つの呼び出しの式として読めるかを確かめない",
-      "find": "  return parsesAsOneCall(span) ? span : null;",
-      "replace": "  return span;",
+      "find": "    if (parsesAsExpression(src.slice(start, i + 1))) return i + 1;",
+      "replace": "    return i + 1;",
       "expectedFailure": {
         "testName": "後ろにテストの宣言が無くても、範囲を外の文まで延ばさない（R28-107）",
         "diagnosticMarker": "GXS_MARK.X70"
@@ -3194,8 +3194,8 @@
       "file": "test/manifest.test.mjs",
       "test": "test/manifest.test.mjs",
       "desc": "run の行のどこかにコマンドの名前があれば実行と見なす（行頭で見ない）",
-      "find": "    const step = steps.find((st) => runLines(st.keys.run).some((l) => l === cmd || l.startsWith(`${cmd} `)));",
-      "replace": "    const step = steps.find((st) => runLines(st.keys.run).some((l) => l.includes(cmd)));",
+      "find": "    const step = steps.find((st) => JSON.stringify(runLines(st.keys.run)) === JSON.stringify(want));",
+      "replace": "    const step = steps.find((st) => (runLines(st.keys.run) || []).some((l) => l.includes(want[want.length - 1])));",
       "expectedFailure": {
         "testName": "CI の構造の読み手が、実行しない文字列・握りつぶし・引用符つきのキー・必須の試験の飛ばしを見逃さない（R28-108）",
         "diagnosticMarker": "GXS_MARK.X77"
@@ -3205,9 +3205,9 @@
       "id": "X78",
       "file": "test/manifest.test.mjs",
       "test": "test/manifest.test.mjs",
-      "desc": "必須の手順の run のシェルの制御・握りつぶしを見ない",
-      "find": "    if (ctl.length) out.push(`${cmd} のステップの run にシェルの制御か失敗の握りつぶしがある: ${ctl[0]}`);",
-      "replace": "    /* 制御を見ない */",
+      "desc": "run の中に決めた行が1つあればよいとし、全文を見ない",
+      "find": "    const step = steps.find((st) => JSON.stringify(runLines(st.keys.run)) === JSON.stringify(want));",
+      "replace": "    const step = steps.find((st) => (runLines(st.keys.run) || []).includes(want[want.length - 1]));",
       "expectedFailure": {
         "testName": "CI の構造の読み手が、実行しない文字列・握りつぶし・引用符つきのキー・必須の試験の飛ばしを見逃さない（R28-108）",
         "diagnosticMarker": "GXS_MARK.X78"
@@ -3230,8 +3230,8 @@
       "file": "test/manifest.test.mjs",
       "test": "test/manifest.test.mjs",
       "desc": "Linux の単体試験を必須の手順から外す",
-      "find": "  const MUST_RUN = [['test', 'npm run test:unit'], ['test', 'npm run test:e2e'], ['windows', 'npm run test:unit'],",
-      "replace": "  const MUST_RUN = [['test', 'npm run test:e2e'], ['windows', 'npm run test:unit'],",
+      "find": "    ['test', ['npm run test:unit']], ['test', ['npm run test:e2e']], ['windows', ['npm run test:unit']],",
+      "replace": "    ['test', ['npm run test:e2e']], ['windows', ['npm run test:unit']],",
       "expectedFailure": {
         "testName": "CI の構造の読み手が、実行しない文字列・握りつぶし・引用符つきのキー・必須の試験の飛ばしを見逃さない（R28-108）",
         "diagnosticMarker": "GXS_MARK.X80"
@@ -3265,11 +3265,11 @@
       "id": "X83",
       "file": "src/share.js",
       "test": "test/share.test.mjs",
-      "desc": "入れ替わりの線を下げて普通の名前まで止める",
-      "find": "var RANDOM_RUN_MIN_SWITCH_RATIO = 0.4;",
-      "replace": "var RANDOM_RUN_MIN_SWITCH_RATIO = 0.15;",
+      "desc": "単語らしくない断片の線を下げて普通の名前まで止める",
+      "find": "var RANDOM_RUN_CHARS_PER_FRAGMENT = 7;",
+      "replace": "var RANDOM_RUN_CHARS_PER_FRAGMENT = 30;",
       "expectedFailure": {
-        "testName": "鍵の形に似た普通の名前は、今までどおり共有できる（上の2件の逆方向）",
+        "testName": "短い語・略語・版番号をつないだ普通の名前を、鍵と見誤らない（R29-001）",
         "diagnosticMarker": "GXS_MARK.X83"
       }
     },
@@ -3295,6 +3295,138 @@
       "expectedFailure": {
         "testName": "ストアの欄へ貼る文が、欄の上限 1,000 字に収まっている",
         "diagnosticMarker": "GXS_MARK.X85"
+      }
+    },
+    {
+      "id": "X86",
+      "file": "scripts/lib/test-decls.mjs",
+      "test": "test/mutation-evidence.test.mjs",
+      "desc": "式として読めるいちばん長い所をテストの終わりにする",
+      "find": "  for (let i = src.indexOf(')', start); i >= 0; i = src.indexOf(')', i + 1)) {",
+      "replace": "  for (let i = src.lastIndexOf(')'); i > start; i = src.lastIndexOf(')', i - 1)) {",
+      "expectedFailure": {
+        "testName": "カンマで続く式の中の目印を、テストの範囲に入れない（R29-003）",
+        "diagnosticMarker": "GXS_MARK.X86"
+      }
+    },
+    {
+      "id": "X87",
+      "file": "src/share.js",
+      "test": "test/share.test.mjs",
+      "desc": "断片を見ず、大小文字の混ざる長い名前を全部止める",
+      "find": "      if (unwordlyFragments(run) * RANDOM_RUN_CHARS_PER_FRAGMENT > run.length) return true;",
+      "replace": "      return true;",
+      "expectedFailure": {
+        "testName": "鍵の形に似た普通の名前は、今までどおり共有できる（上の2件の逆方向）",
+        "diagnosticMarker": "GXS_MARK.X87"
+      }
+    },
+    {
+      "id": "X88",
+      "file": "scripts/lib/marker-format.mjs",
+      "test": "test/mutation-evidence.test.mjs",
+      "desc": "ifError が受けたエラーの文を、明示のメッセージと見なす",
+      "find": "|Got unwanted (?:exception|rejection)): )?/",
+      "replace": "|Got unwanted (?:exception|rejection)|ifError got unwanted exception): )?/",
+      "expectedFailure": {
+        "testName": "Node が捕まえたエラーの文に出た目印は、検知にしない（R29-002）",
+        "diagnosticMarker": "GXS_MARK.X88"
+      }
+    },
+    {
+      "id": "X90",
+      "file": "test/manifest.test.mjs",
+      "test": "test/manifest.test.mjs",
+      "desc": "run の書き方（1行か | だけ）を確かめない",
+      "find": "    if (!/^\\|[-+]?$/.test(head)) return null;",
+      "replace": "    /* 書き方を見ない */",
+      "expectedFailure": {
+        "testName": "CI の構造の読み手が、折り畳まれて表示されるだけの命令を、実行と見なさない（R29-004）",
+        "diagnosticMarker": "GXS_MARK.X90"
+      }
+    },
+    {
+      "id": "X91",
+      "file": "test/docs.test.mjs",
+      "test": "test/docs.test.mjs",
+      "desc": "貼る文を次の見出しの先まで探す",
+      "find": "  const m = /\\n```\\n([\\s\\S]*?)\\n```/.exec(next < 0 ? rest : rest.slice(0, next));",
+      "replace": "  const m = /\\n```\\n([\\s\\S]*?)\\n```/.exec(rest);",
+      "expectedFailure": {
+        "testName": "見出しだけ残して貼る文を消した欄を、次の欄の文で埋め合わせない（R29-005）",
+        "diagnosticMarker": "GXS_MARK.X91"
+      }
+    },
+    {
+      "id": "X92",
+      "file": "test/manifest.test.mjs",
+      "test": "test/manifest.test.mjs",
+      "desc": "必須のステップの working-directory を見逃す",
+      "find": "filter((k) => k !== 'name' && k !== 'run');",
+      "replace": "filter((k) => !['name', 'run', 'working-directory'].includes(k));",
+      "expectedFailure": {
+        "testName": "CI の構造の読み手が、折り畳まれて表示されるだけの命令を、実行と見なさない（R29-004）",
+        "diagnosticMarker": "GXS_MARK.X92"
+      }
+    },
+    {
+      "id": "X93",
+      "file": "src/share.js",
+      "test": "test/share.test.mjs",
+      "desc": "4字以上の略語（Http・Mqtt）も単語らしくない断片に数える",
+      "find": "      else if (part.length <= 3 && ",
+      "replace": "      else if (",
+      "expectedFailure": {
+        "testName": "短い語・略語・版番号をつないだ普通の名前を、鍵と見誤らない（R29-001）",
+        "diagnosticMarker": "GXS_MARK.X93"
+      }
+    },
+    {
+      "id": "X94",
+      "file": "test/manifest.test.mjs",
+      "test": "test/manifest.test.mjs",
+      "desc": "続きの行の途中のコメントを見逃す",
+      "find": "  if (/\\\\\\n\\s*#/.test(wf)) out.push(",
+      "replace": "  if (false) out.push(",
+      "expectedFailure": {
+        "testName": "CI の構造の読み手が、折り畳まれて表示されるだけの命令を、実行と見なさない（R29-004）",
+        "diagnosticMarker": "GXS_MARK.X94"
+      }
+    },
+    {
+      "id": "X95",
+      "file": "src/share.js",
+      "test": "test/share.test.mjs",
+      "desc": "語の途中の sk- も鍵の頭と読む",
+      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*[A-Za-z0-9]{16,}/,",
+      "replace": "    /sk-(?:[A-Za-z0-9]+[_\\-]+)*[A-Za-z0-9]{16,}/,",
+      "expectedFailure": {
+        "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
+        "diagnosticMarker": "GXS_MARK.X95"
+      }
+    },
+    {
+      "id": "X96",
+      "file": "src/share.js",
+      "test": "test/share.test.mjs",
+      "desc": "sk- の後ろがハイフンでつないだ短い語だけでも鍵と読む",
+      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*[A-Za-z0-9]{16,}/,",
+      "replace": "    /(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9_\\-]{16,}/,",
+      "expectedFailure": {
+        "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
+        "diagnosticMarker": "GXS_MARK.X96"
+      }
+    },
+    {
+      "id": "X97",
+      "file": "src/share.js",
+      "test": "test/share.test.mjs",
+      "desc": "sk- の検出を、区切りの無い形だけにする",
+      "find": "    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\\-]+)*[A-Za-z0-9]{16,}/,",
+      "replace": "    /(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9]{16,}/,",
+      "expectedFailure": {
+        "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
+        "diagnosticMarker": "GXS_MARK.X97"
       }
     }
   ]

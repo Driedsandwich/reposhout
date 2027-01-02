@@ -19,12 +19,12 @@
  * ⚠️ この題材の証跡は**組み立てたもの**であって、変異を測った記録ではない。
  * 検証器の判定を試すためだけに使い、成果物としては一切出さない。
  */
+import { makeTmpDir } from './helpers/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { ROOT } from './helpers/load.mjs';
 import { shardOf } from '../scripts/lib/shard.mjs';
@@ -40,7 +40,7 @@ const sha = (s) => createHash('sha256').update(s).digest('hex');
  * その状態の検証器と正本を試せる。
  */
 function cleanCopyOfWorkingTree() {
-  const dir = mkdtempSync(join(tmpdir(), 'reposhout-verify-root-'));
+  const dir = makeTmpDir('reposhout-verify-root-');
   const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'],
     { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
   for (const f of files) {
@@ -121,7 +121,7 @@ function buildReceipt() {
   };
 }
 
-const DIR = mkdtempSync(join(tmpdir(), 'reposhout-verify-'));
+const DIR = makeTmpDir('reposhout-verify-');
 let seq = 0;
 function runVerifier(receipt, { expectedCommit = HEAD, write = true } = {}) {
   const p = join(DIR, `receipt-${++seq}.json`);
@@ -175,6 +175,9 @@ const CASES = [
   }, /予約形/],
   ['残す本文から目印を消す', (r) => { r.results[0].matchedBody = 'x'; },
     /残された本文に目印が無い/],
+  ['目印を受けたエラーの文の中へ移す（R29-002）',
+    (r) => { r.results[0].matchedBody = `ifError got unwanted exception: ${r.results[0].matchedBody}`; },
+    /明示したメッセージの先頭に無い/],
   ['落ちたテストの一覧を空にする', (r) => { r.results[0].failedTestNames = []; },
     /落ちたテストの一覧に宣言したテストが無い/],
   ['落ち方の種類を出鱈目にする', (r) => { r.results[0].actualFailureKind = 'fabricated'; },

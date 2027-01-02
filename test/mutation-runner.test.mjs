@@ -8,10 +8,10 @@
  * 実際に起動し、使い捨ての作業場に題材を並べて、証跡JSONに出る分類を突き合わせる。
  * 題材の道具は helpers/mutation-fixture.mjs にある。
  */
+import { makeTmpDir } from './helpers/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync, existsSync, symlinkSync, readdirSync, mkdirSync, linkSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, readFileSync, existsSync, symlinkSync, readdirSync, mkdirSync, linkSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -294,7 +294,7 @@ test('変異する対象が、リポジトリの外を指せない（R23-002）'
  * 作れなかったときは理由を出して飛ばし、守りが効いたことには数えない。
  */
 function canMake(kind) {
-  const d = mkdtempSync(join(tmpdir(), 'reposhout-link-'));
+  const d = makeTmpDir('reposhout-link-');
   try {
     writeFileSync(join(d, 'a'), 'a');
     if (kind === 'symlink') symlinkSync(join(d, 'a'), join(d, 'b'));

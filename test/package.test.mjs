@@ -12,10 +12,10 @@
  *
  * を見る。dist/ は一時ディレクトリへ向けるので、実際の dist/ には触らない。
  */
+import { makeTmpDir } from './helpers/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, existsSync, writeFileSync, mkdirSync, rmSync, renameSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync, existsSync, writeFileSync, mkdirSync, rmSync, renameSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { makePackage, realIo } from '../scripts/package.mjs';
@@ -42,7 +42,7 @@ const mainPushEnv = (sha = CLEAN_COMMIT) => ({
 });
 
 function freshDist() {
-  const base = mkdtempSync(join(tmpdir(), 'reposhout-dist-'));
+  const base = makeTmpDir('reposhout-dist-');
   return join(base, 'dist');
 }
 

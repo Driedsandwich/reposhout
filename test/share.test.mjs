@@ -411,11 +411,53 @@ test('鍵の形に似た普通の名前は、今までどおり共有できる�
   for (const name of benign) {
     for (const u of SHARE_ROUTES('o', name)) {
       const r = GXS.buildShareResult(u);
-      assert.ok(r.ok, `GXS_MARK.X83 普通の名前を拒否した: ${name} → ${r.reason}`);
+      assert.ok(r.ok, `GXS_MARK.X87 普通の名前を拒否した: ${name} → ${r.reason}`);
     }
   }
   for (const owner of ['huggingface', 'stripe', 'TheAlgorithms', 'microsoft', 'a1b2c3d4e5f6a7b8c9d0']) {
     assert.ok(GXS.buildShareResult(`https://github.com/${owner}/r`).ok, `普通の所有者名を拒否した: ${owner}`);
+  }
+});
+
+test('短い語・略語・版番号をつないだ普通の名前を、鍵と見誤らない（R29-001）', () => {
+  /*
+   * 第29回監査 R29-001。文字の種類の入れ替わりだけを数えていたので、単語ごとに大文字で始まる名前が
+   * 乱数の列と同じ扱いになった。実在する名前でも起きていた（2行目と3行目は GitHub の検索で見つけた名前）。
+   */
+  const names = ['HowToUseGitAndGitHub', 'IoT2026DataToCsvConverter', 'CppToCsConverterForUnity2026',
+                 'HowToStartOpenSource', 'HowToWriteGoodTestCases', 'DeepLearningZeroToAll',
+                 'JavaSpringBootOAuth2JwtCrud', 'DreamOfTheRedChamber', 'AndroidAppToUploadFile',
+                 'IntroToMlAndAiInPy2024', 'HowToDoItInGoAndJsAndTs', 'ReactNativeE2ETestKitV2',
+                 'GameJam2024TeamA7Unity3D', 'MqttHttpSmtpTcpServer', 'howtousegitandgithub', 'How-To-Use-Git-And-GitHub'];
+  for (const name of names) {
+    for (const u of [...SHARE_ROUTES('owner', name), ...SHARE_ROUTES(name, 'repo')]) {
+      const r = GXS.buildShareResult(u);
+      assert.ok(r.ok, `${name.startsWith('Mqtt') ? 'GXS_MARK.X93' : 'GXS_MARK.X83'} 普通の名前を鍵と見誤った: ${name} → ${r.reason}`);
+    }
+  }
+});
+
+test('語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）', () => {
+  /*
+   * R29-001 の直しの作業中に、実在する名前 7,910 組で測って見つけた。`sk-` をどこにあっても鍵の頭と
+   * 読んでいたので、`task-`・`disk-`・`flask-` の後ろが 16字以上ある名前を全部止めていた。
+   */
+  const names = ['task-management-system', 'flask-rest-api-tutorial', 'disk-usage-analyzer-rust',
+                 'helpdesk-ticketing-system', 'risk-assessment-framework', 'task-internationalization-demo', 'MSG.NetworkLibrary.Extensions'];
+  for (const name of names) {
+    for (const u of SHARE_ROUTES('o', name)) {
+      const r = GXS.buildShareResult(u);
+      assert.ok(r.ok, `GXS_MARK.X95 語の途中を鍵の頭と読んだ: ${name} → ${r.reason}`);
+    }
+  }
+  for (const name of ['sk-learn-tutorial-notebooks', 'sk-management-of-small-words']) {
+    assert.ok(GXS.buildShareResult(`https://github.com/o/${name}`).ok, `GXS_MARK.X96 短い語だけの名前を鍵と見誤った: ${name}`);
+  }
+  /* 対照: 語の頭にある本物の形は、区切りの後ろでも、鍵の中にハイフンがあっても止める */
+  for (const seg of [J('sk', '-', KEY_TAIL_LOWER), J('sk', '-proj-', KEY_TAIL_MIXED), J('sk', '-ant-api03-', KEY_TAIL_LOWER),
+                     J('my_sk', '-', KEY_TAIL_LOWER), J('sk', '-proj-', 'Ab-9_x-', KEY_TAIL_LOWER),
+                     J('SG', '.', `${KEY_TAIL_LOWER}.${KEY_TAIL_LOWER}`)]) {
+    for (const u of SHARE_ROUTES('o', seg)) assertRefusedAtExit(u, 'GXS_MARK.X97');
   }
 });
 

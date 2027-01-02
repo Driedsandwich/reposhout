@@ -5,13 +5,13 @@
  * 未来日の検査が黙って飛んでいた。知らない指定・二度書き・値なしも
  * 素通りしていた。ここでは**終了コード**で確かめる。
  */
+import { makeTmpDir } from './helpers/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, copyFileSync, chmodSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, chmodSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { makeInnerZip, makeStoredZip } from './helpers/zip-write.mjs';
 
@@ -104,7 +104,7 @@ test('preflight の終了コードは、いまの実ファイルの確認待ち�
  * いまの作業ツリーを写した使い捨ての置き場に、**題材として**欄を書く（本物の正本には書かない）。
  */
 function preflightWith(edit) {
-  const dir = mkdtempSync(join(tmpdir(), 'reposhout-cli-pre-'));
+  const dir = makeTmpDir('reposhout-cli-pre-');
   const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'],
     { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
   for (const f of files) {
@@ -157,7 +157,7 @@ test('strict は、成果物も監査も無いので1になる', () => {
  */
 function cliFixture() {
   const sha = (b) => createHash('sha256').update(b).digest('hex');
-  const dir = mkdtempSync(join(tmpdir(), 'reposhout-cli-ok-'));
+  const dir = makeTmpDir('reposhout-cli-ok-');
   const repo = join(dir, 'repo');
   const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'],
     { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);

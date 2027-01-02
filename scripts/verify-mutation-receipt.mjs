@@ -40,7 +40,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 /* ⚠️ 目印の形は、作る側（ランナー）と**同じ1つ**を読む（第26回監査 R26-001） */
-import { MARKER_PREFIX, MARKER_RE } from './lib/marker-format.mjs';
+import { MARKER_PREFIX, MARKER_RE, markerLeadsMessage } from './lib/marker-format.mjs';
 import { shardOf, MAX_SHARDS } from './lib/shard.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -413,6 +413,8 @@ for (const x of results) {
     w(!specIds.has(key) || key === x.id, `目印が別の変異のID（${key}）を名乗っている`);
     w(typeof x.matchedBody === 'string' && x.matchedBody.includes(marker),
       '残された本文に目印が無い（どの assertion が落ちたか、証跡から言えない）');
+    w(markerLeadsMessage(x.matchedBody, marker),
+      '目印が、明示したメッセージの先頭に無い（受けたエラーの文や差分に出ただけかもしれない）');
   }
 }
 

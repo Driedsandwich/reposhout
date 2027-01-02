@@ -8,11 +8,10 @@
  *（打ち切られると「検知できたはず」が「結果は何も言えない」に化ける）。
  * 題材の道具は helpers/mutation-fixture.mjs にある。
  */
+import { makeTmpDir } from './helpers/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync, existsSync, readdirSync, mkdirSync, rmSync, mkdtempSync,
-  symlinkSync, linkSync, lstatSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, readFileSync, existsSync, readdirSync, mkdirSync, rmSync, symlinkSync, linkSync, lstatSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -341,26 +340,19 @@ test('正規表現の中の括弧で、テストの範囲が次のテストま�
   ].join('\n');
   const want = src.slice(0, src.indexOf('});') + 2);   /* 呼び出しの閉じ括弧まで（`;` は含まない） */
   assert.equal(testSpanText(src, 'guard'), want,
-    'GXS_MARK.X49 return の後の正規表現を割り算と読み、範囲がずれた');
+    'return の後の正規表現で、範囲がずれた');
   /*
-   * 読み手が見分けられない形（`)` の後の正規表現）では、範囲が次の宣言を越える。
-   * そのときは推測した範囲を使わず、決められない（null）で止める。
+   * 範囲の中に別のテストの宣言があると、目印がどちらの物か決まらない。決められない（null）で止める。
    */
-  /*
-   * ⚠️ 延びた範囲が**式としては読める**形（カンマでつないだ2つの呼び出し）にする。文の並びになる形だと、
-   * R28-107 の構文の確認が先に止め、この検査を外しても落ちない（X50 が CI で素通りした）。
-   */
-  const misread = [
-    "test('a', () => {",
-    '  if (s) /\\(/.test(s);',
-    '}),',
-    "test('b', () => {",
-    '  if (s) /\\)/.test(s);',
-    '});',
-    ''
-  ].join('\n');
-  assert.equal(testSpanText(misread, 'a'), null,
-    'GXS_MARK.X50 範囲が次のテストの宣言を越えたのに、その範囲を使った');
+  const nested = "test('a', () => {\n  test('b', () => { assert.ok(v, mark); });\n});\n";
+  assert.equal(testSpanText(nested, 'a'), null,
+    'GXS_MARK.X50 別のテストの宣言を中に含む範囲を、1つのテストの範囲として使った');
+  /* `)` の後の正規表現でも、範囲は呼び出しの閉じ括弧で終わる */
+  const afterParen = "test('a', () => {\n  if (s) /\\(/.test(s);\n}),\ntest('b', () => {\n  if (s) /\\)/.test(s);\n});\n";
+  assert.equal(testSpanText(afterParen, 'a'), afterParen.slice(0, afterParen.indexOf('}),') + 2), '`)` の後の正規表現で範囲がずれた');
+  /* 宣言を探す読み手も、return の後の `/'/` を割り算と読んで引用符を開いたままにしない */
+  const quoted = "function f() { return /'/; }\ntest('after', () => { assert.ok(1); });\n";
+  assert.ok(testSpanText(quoted, 'after'), 'GXS_MARK.X49 return の後の正規表現を割り算と読み、後ろの宣言を見失った');
   /* 対照: ふつうの割り算は正規表現と読まない（範囲が途中で切れたり延びたりしない） */
   const div = "test('d', () => { const x = a.return / 2; const y = (b) / 3; assert.ok(x / y); });\nconst z = 1;";
   assert.equal(testSpanText(div, 'd'), div.split('\n')[0].replace(/;$/, ''), '割り算を正規表現と読んだ');
@@ -382,10 +374,101 @@ test('後ろにテストの宣言が無くても、範囲を外の文まで延�
   ].join('\n');
   const span = testSpanText(src, 'guard');
   assert.ok(span === null || (!span.includes('OUTSIDE') && span.endsWith('})')),
-    `GXS_MARK.X70 最後のテストの範囲を外の文まで延ばした: ${JSON.stringify(span)}`);
+    `GXS_MARK.X70 最後のテストの範囲を取り違えた: ${JSON.stringify(span)}`);
   /* 対照: import.meta や入れ子の t.test を含む正しい試験は、範囲を取れる（何でも断る読み手でない） */
   const ok = "test('a', async (t) => { const u = new URL('x', import.meta.url); await t.test('b', () => {}); });\nconst z = 1;";
   assert.equal(testSpanText(ok, 'a'), ok.split('\n')[0].replace(/;$/, ''), '正しい試験の範囲を取れない');
+});
+
+test('Node が捕まえたエラーの文に出た目印は、検知にしない（R29-002）', () => {
+  /*
+   * 第29回監査 R29-002。知っている自動の見出しを外すだけでは、`ifError got unwanted exception: <エラーの文>` や
+   * 検証関数が false を返したときの `Caught error:` の中の目印を、明示のメッセージと見なした。
+   */
+  const files = {
+    'test/caught.test.mjs': `
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { value } from '../mod.mjs';
+test('ifError が受けたエラーに目印が出る', () => {
+  const mark = 'GXS_MARK.IFERROR';
+  assert.ok(true, mark);
+  assert.ifError(value === 1 ? null : new Error(mark));
+});
+test('検証関数が拒んだエラーに目印が出る', () => {
+  const mark = 'GXS_MARK.VALIDATOR';
+  assert.ok(true, mark);
+  assert.throws(() => { throw new Error(mark); }, () => value === 1);
+});
+test('投げられたエラーに目印が出る（doesNotThrow）', () => {
+  const mark = 'GXS_MARK.UNWANTED';
+  assert.ok(true, mark);
+  assert.doesNotThrow(() => { if (value !== 1) throw new Error(mark); });
+});
+test('doesNotThrow の明示のメッセージに目印がある', () => {
+  assert.doesNotThrow(() => { if (value !== 1) throw new Error('別の文'); }, 'GXS_MARK.OWN_UNWANTED 投げた');
+});
+test('throws の明示のメッセージに目印がある', () => {
+  assert.throws(() => { if (value === 1) throw new TypeError('x'); }, TypeError, 'GXS_MARK.MISSING_OWN 投げない');
+});
+`
+  };
+  const at = (id, testName, name) => mut(id, { test: 'test/caught.test.mjs',
+    expectedFailure: { testName, diagnosticMarker: `GXS_MARK.${name}` } });
+  const r = runRunner(makeFixture([
+    at('V1', 'ifError が受けたエラーに目印が出る', 'IFERROR'),
+    at('V2', '検証関数が拒んだエラーに目印が出る', 'VALIDATOR'),
+    at('V3', '投げられたエラーに目印が出る（doesNotThrow）', 'UNWANTED'),
+    at('V4', 'doesNotThrow の明示のメッセージに目印がある', 'OWN_UNWANTED'),
+    at('V5', 'throws の明示のメッセージに目印がある', 'MISSING_OWN')
+  ], files).dir);
+  for (const id of ['V1', 'V2', 'V3']) {
+    assert.equal(kindOf(r, id), 'marker_in_generated_message',
+      `GXS_MARK.X88 受けたエラーの文の目印で検知にしている（${id}）: ${outcomeOf(r, id)} / ${kindOf(r, id)}`);
+  }
+  /* 対照: 目印を持つ assertion 自身が落ちたなら、自動の前置きが付いても検知する */
+  for (const id of ['V4', 'V5']) {
+    assert.equal(outcomeOf(r, id), 'applied_and_killed', `明示のメッセージなのに検知にしない（${id}）: ${kindOf(r, id)}`);
+  }
+});
+
+test('カンマで続く式の中の目印を、テストの範囲に入れない（R29-003）', () => {
+  /*
+   * 第29回監査 R29-003。カンマでつないだ2つ目の式は、括弧で囲めば1つの式として読めるので、
+   * 「式として読める」だけでは呼び出しの終わりを確かめたことにならない。
+   */
+  const body = [
+    "test('guard', () => {",
+    "  if (false) /\\(/.test('');",
+    '  assert.equal(value, 1, mark);',
+    '}), (() => {',
+    "  mark = 'GXS_MARK.OUTSIDE_COMMA';",
+    "  if (false) /\\)/.test('');",
+    '})();',
+    ''
+  ].join('\n');
+  const span = testSpanText(`let mark;\n${body}`, 'guard');
+  assert.ok(span === null || !span.includes('OUTSIDE_COMMA'),
+    `GXS_MARK.X86 カンマの後ろの式までテストの範囲に入れた: ${JSON.stringify(span)}`);
+  /* ランナーを通しても、範囲の外の目印は測る前に断る */
+  const r = runRunner(makeFixture([mut('V6', { test: 'test/comma.test.mjs',
+    expectedFailure: { testName: 'guard', diagnosticMarker: 'GXS_MARK.OUTSIDE_COMMA' } })], {
+    'test/comma.test.mjs': `
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { value } from '../mod.mjs';
+let mark;
+${body}`
+  }).dir);
+  assert.equal(outcomeOf(r, 'V6'), 'runner_error', `範囲の外の目印で検知にした: ${kindOf(r, 'V6')}`);
+  /* 対照: 同じ行に別の式が続かない、正規表現・テンプレート・コメントの括弧を含む試験は範囲を取れる */
+  const ok = [
+    "test('a', () => {",
+    "  const s = `)${[1].map((x) => `(${x})`)}`; // )",
+    "  /* ) */ assert.match(s, /\\)/);",
+    '});'
+  ].join('\n');
+  assert.equal(testSpanText(ok, 'a'), ok.replace(/;$/, ''), '正しい試験の範囲を取れない');
 });
 
 test('正規表現の中の括弧があっても、テストの外の目印を中と見なさない（R28-003・ランナーを通す）', () => {
@@ -564,9 +647,10 @@ test('長い文の最後に目印を置く', () => {
 `
   }).dir;
   const r = runRunner(dir);
-  assert.equal(outcomeOf(r, 'Y3'), 'runner_error',
-    'GXS_MARK.SHARED_20 証跡に残らない目印で検知にしている');
-  assert.equal(kindOf(r, 'Y3'), 'marker_not_in_receipt');
+  assert.equal(outcomeOf(r, 'Y3'), 'runner_error', '証跡に残らない目印で検知にしている');
+  /* 止まった理由まで見る。この検査を外しても、後ろの「先頭にあるか」が別の理由で止めるので */
+  assert.equal(kindOf(r, 'Y3'), 'marker_not_in_receipt',
+    `GXS_MARK.SHARED_20 証跡に残らないことを理由に止めていない: ${kindOf(r, 'Y3')}`);
   assert.ok(!String(of(r, 'Y3').matchedBody || '').includes('GXS_MARK.TAILONLY'),
     '前提が崩れている（証跡に目印が残っている）＝この題材は何も測っていない');
 });
@@ -888,7 +972,7 @@ test('証跡の出力先の内外を、名前の頭の .. で取り違えない�
 });
 
 const canLink = (kind) => {
-  const d = mkdtempSync(join(tmpdir(), 'reposhout-link-'));
+  const d = makeTmpDir('reposhout-link-');
   try {
     writeFileSync(join(d, 'a'), 'a');
     if (kind === 'symlink') symlinkSync(join(d, 'a'), join(d, 'b')); else linkSync(join(d, 'a'), join(d, 'b'));

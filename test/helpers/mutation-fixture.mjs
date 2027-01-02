@@ -22,12 +22,12 @@
  * 使い捨てのディレクトリに題材とテストを並べ、状態を作って、
  * 証跡JSONに出る分類を1件ずつ突き合わせる。
  */
+import { makeTmpDir } from './tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync,
+import { mkdirSync, writeFileSync, readFileSync, copyFileSync,
   existsSync, symlinkSync, readdirSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT } from './load.mjs';
 
@@ -56,7 +56,7 @@ function initGit(dir) {
 }
 
 function makeFixture(mutations, files = {}, { git = true } = {}) {
-  const outer = mkdtempSync(join(tmpdir(), 'reposhout-mut-'));
+  const outer = makeTmpDir('reposhout-mut-');
   writeFileSync(join(outer, 'outside.txt'), 'SAFE\n');
   writeFileSync(join(outer, 'outside.test.mjs'), `
 import test from 'node:test';
@@ -109,7 +109,9 @@ test('もともと落ちる', () => { throw new Error('GXS_MARK.BASELINE: 変異
   /* 上限まで終わらない */
   writeFileSync(join(dir, 'test/hangs.test.mjs'), `
 import test from 'node:test';
-test('終わらない', async () => { /* GXS_MARK.HANG */ setInterval(() => {}, 100); await new Promise(() => {}); });
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+test('終わらない', async () => { /* GXS_MARK.HANG */ const self = fileURLToPath(import.meta.url); setInterval(() => { if (!existsSync(self)) process.exit(1); }, 100); await new Promise(() => {}); });
 `);
   /*
    * 変異前は通り、**変異後に初めて**壊れる。
