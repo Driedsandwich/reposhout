@@ -1,7 +1,7 @@
 # Privacy Policy / プライバシーポリシー
 
 **RepoShout** — Chrome extension
-Last updated / 最終更新: 2026-08-11（1.1.8）
+Last updated / 最終更新: 2027-01-02（1.1.8）
 
 ---
 
@@ -76,7 +76,7 @@ RepoShout also runs content scripts on two sites:
 | Site | What the script does |
 |---|---|
 | `https://github.com/*` | Adds the Share button. It reads the page only to locate the button row. **When you press it (a trusted click), it sends the service worker one message that carries no data — literally "the button was pressed"** — and reads neither the address bar nor the page title nor the page body. The service worker decides what may leave, working from the URL of the tab the message came from. It adds one `<style>` element and one wrapper holding one button (an `<li>` or a `<div>`, matching the container). When a page cannot be shared it also adds one small status message near the corner of the window, which removes itself after a few seconds and contains no URL, parameter name or value. It reads a little of the surrounding layout (whether the row exists, how its first child is built, and the height and spacing of the neighbouring button) so the button lines up. **It deletes and replaces nothing of GitHub's own.** |
-| `https://x.com/*` | **Registers one `keydown` listener and looks at `event.key` on each key press; anything other than an unmodified Escape is ignored immediately.** It closes the share window this extension opened. It does not read field values or page content, and does not store, aggregate or transmit anything from X. |
+| `https://x.com/*` | **Registers one `keydown` listener and looks at `event.key` on each key press; anything other than an unmodified Escape is ignored immediately.** An Escape that began with a modifier key or cancelled text composition does not close the window until you press it again; for that, the script keeps one true/false value in memory while the page is open, not a record of keys. It closes the share window this extension opened. It does not read field values or page content, and does not store, aggregate or transmit anything from X. |
 
 The X script is deliberately blind to page content. Before closing anything it asks the service worker whether this window is one the extension itself opened, and the only evidence accepted is the window ID recorded at creation time. **Opening a window and being able to close it with Escape are two different facts, and the extension keeps them apart**: if the browser does not return a window ID, or the record cannot be written, the window is not treated as one of its own — Escape will not close it, and the extension tells you once rather than reporting a plain success. <!-- HISTORICAL_CLAIM:start reason="1.1.7までの挙動。現在の仕様ではない" -->Until 1.1.7 it said so only when the browser returned no window ID; when the record could not be written it stayed silent.<!-- HISTORICAL_CLAIM:end --> **If it does not match — which is the case for every X tab you opened yourself — it does nothing.** It cannot close your normal X tabs. The same applies when a popup could not be created and the composer opened in an ordinary tab: that tab is not recorded as the extension's own, so Escape leaves it alone.
 
@@ -180,7 +180,7 @@ RepoShout はバックグラウンドでの通信を行わず、独自のサー�
 | サイト | スクリプトがすること |
 |---|---|
 | `https://github.com/*` | Share ボタンを追加します。ページを読むのはボタン行の位置を探すためだけです。**押された時点（利用者の操作によるクリック）で service worker へ送るのは、データを何も持たないメッセージ1つ——「押されました」だけ**で、アドレスもページのタイトルもページ本文も読みません。何を外へ出すかは、そのメッセージが来たタブのURLを見て service worker が決めます。`<style>` を1つと、ボタン1個を包む要素を1つ足します（包む要素はコンテナに合わせて `<li>` または `<div>`）。共有できなかったときは、画面の隅に小さな案内をもう1つ足します——数秒で自分から消え、URL・パラメータ名・値は含みません。ボタンの見た目を隣とそろえるため、**周りの配置も少しだけ読みます**（操作列があるか、その先頭の子がどう作られているか、隣のボタンの高さと余白）。**GitHub側の要素は消しも置き換えもしません。** |
-| `https://x.com/*` | **`keydown` を1つ登録し、押されたキーの `event.key` を毎回見ます。修飾なしの Escape 以外は直ちに無視します。** 拡張が開いた共有用ウィンドウを閉じるためです。入力欄の値やページの中身は読まず、保存も集計も送信もしません。 |
+| `https://x.com/*` | **`keydown` を1つ登録し、押されたキーの `event.key` を毎回見ます。修飾なしの Escape 以外は直ちに無視します。** 修飾キーつきで始まった Escape や、文字の変換を取り消した Escape では、押し直すまで閉じません。そのために真偽値を1つ、ページを開いている間だけメモリに持ちます（押されたキーの記録ではありません）。 拡張が開いた共有用ウィンドウを閉じるためです。入力欄の値やページの中身は読まず、保存も集計も送信もしません。 |
 
 X側のスクリプトは、意図的にページの中身を見ません。閉じる前に、service worker へ「このウィンドウは拡張が開いたものか」とだけ尋ねます。根拠として使うのは、開いた時点で記録したウィンドウIDだけです。**「開いた」ことと「Escで閉じられる」ことは別の事実として扱います**——ブラウザがウィンドウIDを返さなかったときや、記録を書けなかったときは、自分の窓として扱いません（Escでは閉じません。窓が開いたことは伝えたうえで、Escでは閉じられないことを1回だけ案内します）。**一致しない場合（＝あなたが自分で開いたXのタブはすべてこれに当たります）、何もしません。** 通常のXのタブを閉じることはできません。
 

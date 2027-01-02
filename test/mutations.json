@@ -683,8 +683,8 @@
     {
       "id": "N08",
       "file": "store/LISTING.md",
-      "find": "history.\n\nIt is written to chrome.storage.session",
-      "replace": "history, nothing about the user.\n\nIt is written to chrome.storage.session",
+      "find": "post text or browsing history.\n\nThey are kept",
+      "replace": "post text or browsing history, nothing about the user.\n\nThey are kept",
       "test": "test/docs.test.mjs",
       "desc": "ストア原稿へ nothing about the user を戻す",
       "expectedFailure": {
@@ -695,7 +695,7 @@
     {
       "id": "N09",
       "file": "store/LISTING.md",
-      "find": "when that window closes, and Chrome clears the whole area when the browser\ncloses and when this extension is disabled, reloaded or updated.",
+      "find": "when that window closes, and Chrome clears the whole area when the browser closes and when this extension is disabled, reloaded or updated.",
       "replace": "when that window closes, and expire after 12 hours in any case.",
       "test": "test/docs.test.mjs",
       "desc": "ストア原稿の12時間を曖昧な言い方へ戻す",
@@ -3283,6 +3283,18 @@
       "expectedFailure": {
         "testName": "更新の前から開いていたタブの古いボタンを、読み込み直しの案内と限界として書いている（2026-11 の外部点検）",
         "diagnosticMarker": "GXS_MARK.X84"
+      }
+    },
+    {
+      "id": "X85",
+      "file": "store/LISTING.md",
+      "test": "test/docs.test.mjs",
+      "desc": "ホスト権限の説明を、貼ると切れる長さへ戻す",
+      "find": "github.com: adds a Share button to GitHub's action row.",
+      "replace": "github.com: adds a Share button to GitHub's action row so that sharing takes one click from where the user already is, on repository, issue and pull request pages.",
+      "expectedFailure": {
+        "testName": "ストアの欄へ貼る文が、欄の上限 1,000 字に収まっている",
+        "diagnosticMarker": "GXS_MARK.X85"
       }
     }
   ]

@@ -15,10 +15,11 @@
 > 今回は §3 も必ず直す必要があります。掲載中の 1.0.1 は9項目を**すべて No** で申告して
 > おり、そのままにすると事実と違う申告を残したまま提出することになります。§3 で直すのは次の4つです。
 >
-> - データの取り扱い（すべて No → PII / Web history / Website content を Yes へ。残り2欄は本人確認待ち）
+> - データの取り扱い（すべて No → PII / Web history / Website content を Yes へ。残り2欄は本人が確認して No のまま）
 > - プライバシーポリシーURL
 > - Limited Use の3つの証明（チェック）
-> - `storage` 権限の説明（1.1.0 で追加した権限）
+> - 権限の説明3つ（`activeTab`・`storage`・ホスト権限）。`storage` は 1.1.0 で追加した権限の新しい欄、
+>   ホスト権限は掲載中の文が途中で切れているので貼り替える
 
 デベロッパーダッシュボードの画面順に並べてあります。上から順に進めてください。
 各欄はコードブロックをそのままコピペできます。
@@ -274,118 +275,45 @@ viewing, together with that page's link. The page title is not read or sent.
 
 ### Permission justification
 
+**どの欄も 1,000 字までです。** 超えた分は黙って切れます（掲載中の 1.0.1 のホスト権限の欄は、文の途中で切れていました。
+2026-12-31 に本人の画面の写真で確認）。下の文は、改行を2字と数えても収まる長さにしてあり、`test/docs.test.mjs` が数えます。
+段落の中では改行していません。コードブロックの中をそのまま貼ってください。
+
 **activeTab**
 
 ```
-RepoShout needs the URL of the tab the user is currently viewing in order to
-compose the post text (for example "owner/repo" or "Issue #123 · owner/repo")
-and to build the x.com share link. The page title is not read.
+RepoShout reads the URL of the tab the user is viewing to compose the post text (for example "owner/repo" or "Issue #123 · owner/repo") and to build the x.com share link. The page title is not read.
 
-activeTab was chosen deliberately over host permissions or the "tabs" permission
-because access is granted only when the user explicitly invokes the extension --
-by clicking the toolbar icon or pressing the keyboard shortcut -- and only for
-that one tab, instead of standing access to every site. RepoShout reads that
-tab's URL once, at the moment of invocation, and does not monitor the tab or
-browsing in the background.
+activeTab was chosen over host permissions and the "tabs" permission because access is granted only when the user invokes the extension (toolbar icon or keyboard shortcut) and only for that one tab. RepoShout reads that tab's URL once, at that moment, and does not monitor the tab or browsing in the background.
 
-The URL is used solely to decide whether the page may be shared and to construct
-the share link from its validated parts. The extension does not store it, does
-not log it, and does not send it to the developer or to any server the developer
-operates. They are placed in X's own Web Intent link, so
-they reach X when the composer opens -- that is the function the user asked for.
+The URL is used only to decide whether the page may be shared and to build the link from its validated parts. It is not stored, not logged, and not sent to the developer or to any server the developer operates. The generated line and link are placed in X's own Web Intent link, so they reach X when the composer opens -- that is the function the user asked for.
 ```
 
 **storage**
 
 ```
-RepoShout opens the X composer in a window it creates itself, and lets the user
-dismiss that window with the Escape key. To do that safely it has to know which
-window it opened, so that Escape can never close a window the user opened.
+RepoShout opens the X composer in a window it creates itself and lets the user dismiss it with Escape. To do that safely it must know which window it opened, so that Escape never closes a window the user opened.
 
-Two values are written: the window identifier returned by
-chrome.windows.create(), and the time that window was opened. No URLs, no page
-titles, no page content, no owner or repository names, no post text, no browsing
-history.
+Two values are written: the window identifier returned by chrome.windows.create() and the time that window was opened. No URLs, page titles, page content, owner or repository names, post text or browsing history.
 
-It is written to chrome.storage.session, which is held in memory, is never
-written to disk, and is not readable by content scripts. An entry is removed
-when that window closes, and Chrome clears the whole area when the browser
-closes and when this extension is disabled, reloaded or updated.
+They are kept in chrome.storage.session: held in memory, never written to disk, not readable by content scripts. An entry is removed when that window closes, and Chrome clears the whole area when the browser closes and when this extension is disabled, reloaded or updated.
 
-After 12 hours an entry stops counting as evidence that the extension opened
-that window, and it is deleted the next time the extension reads it. That is a
-rule about what an old entry may still prove, not a delete timer: no alarm wakes
-the extension at the 12-hour mark, so an unused entry can sit in memory until
-one of the events above clears it.
-
-This replaces the previous approach of identifying the window by a fixed name,
-which any web page could copy.
+After 12 hours an entry stops counting as evidence that the extension opened that window and is deleted the next time the extension reads it. This is not a delete timer: an unused entry can stay in memory until then.
 ```
 
-**Host permission: github.com**（content script の欄がある場合）
+**Host permission justification**（github.com と x.com で1つの欄）
 
 ```
-The in-page Share button is injected into GitHub's own action row so that
-sharing takes one click from where the user already is.
+github.com: adds a Share button to GitHub's action row. It reads only the layout needed to place the button and adds one <style> and one wrapper (an <li> or a <div>). If sharing fails, or the opened window cannot be closed with Escape, it shows a short status message near the corner, with no URL or value. It never changes or removes GitHub's elements. A real click (event.isTrusted) sends the service worker a message that carries no data; the worker builds the link from the tab's URL. The toolbar icon and shortcut use activeTab; they ask this content script to show the status message. No cookies, form fields or page text are read.
 
-What the content script does on github.com:
-
-- It locates GitHub's action row. It reads the page structure only to find that
-  row, and it does not inspect the body content of the page.
-- It adds one <style> element to the document head, and one wrapper containing
-  one Share button. The wrapper is an <li> or a <div>, depending on which
-  container GitHub uses on that page. To line the button up it also reads a
-  little of the surrounding layout: whether the row exists, how its first child
-  is built, and the computed display, float, margin and height of the
-  neighbouring button. It re-checks that shortly after insertion (about 100, 500
-  and 1500 ms), roughly once a second, and when you return to the tab.
-- When a page cannot be shared, it adds one small status message near the corner
-  of the window. It removes itself after a few seconds and contains no URL, no
-  parameter name and no value -- only a fixed sentence for the reason. This is
-  added even on pages where the expected container was never found.
-- It does not modify, delete, or replace any existing GitHub element. If the
-  expected container is not found, no button is added.
-- When -- and only when -- the user activates that button with a real click, it
-  reads nothing from the page in order to build the X Web Intent: pressing the
-  button sends the background service worker a message that carries no data, and
-  the service worker builds the link from the tab's URL
-  link. A click synthesised by page JavaScript is refused (event.isTrusted).
-- It does not read cookies or form fields, runs no analytics, and makes no
-  network request of its own.
-
-The toolbar icon and the keyboard shortcut are a separate path: they do not use
-this content script to build the post or to read the page. They read the current
-tab's URL through the activeTab permission, which is granted when the user
-invokes the extension, and only for that one tab. When they cannot share the
-page, they ask this content script to show the status message described above.
+x.com: lets Escape close the share window. It registers a single keydown listener that checks event.key and ignores other keys. It asks the service worker whether this window has the ID recorded when the extension created it. If not, it does nothing: the user's own X tabs are never closed. It reads no page content and sends nothing outside the browser.
 ```
 
-**Host permission: x.com**
+画面にサイトごとの欄が2つ出ていたら、同じ文を両方に貼ってください（どちらのサイトの説明も入っています）。
 
-```
-This script has exactly one job: it registers a single keydown listener, checks
-event.key on each press and immediately ignores anything other than an unmodified
-Escape, so the user can dismiss the share window the extension just opened.
-
-It reads no page content from X. This script itself stores nothing and transmits
-nothing; the extension's storage permission is used only by its service worker,
-to remember the identifier and opening time of each window it opened.
-
-Before closing anything it asks the extension's service worker whether this
-window is one the extension opened itself. The only evidence accepted is the
-window identifier returned by chrome.windows.create. A web page cannot read or
-forge that identifier. If it does not match -- which is the case for every X tab
-the user opened themselves -- the script does nothing. It cannot close the
-user's own X tabs. This is covered by end-to-end tests in the repository that
-load the extension into a real browser (test/extension.e2e.mjs), including one
-that opens a window imitating the previous version's fixed window name and
-asserts that Escape leaves it alone.
-
-Narrowing the match pattern to https://x.com/intent/* was considered and
-rejected: Chrome rounds permission warnings to the host, so the narrower pattern
-shows the user the same warning while breaking the feature whenever X redirects
-the popup (for example to /i/flow/login when the user is signed out).
-```
+> x.com の範囲を `https://x.com/intent/*` へ狭めない理由: Chrome は警告をホスト単位にまとめるので、狭めても
+> 利用者に出る警告は同じで、X が投稿画面を別の場所（未ログイン時の `/i/flow/login` など）へ移したときに
+> Esc が効かなくなるだけです。審査で聞かれたら、この理由を返します。
 
 ### Data usage
 
@@ -397,11 +325,11 @@ the popup (for example to /i/flow/login when the user is signed out).
 | Personally identifiable information | **Yes** | 共有できるページでは、GitHubの所有者名とリポジトリ名が**必ず**共有URLと投稿本文に入る（公式FAQはPIIの例に username を挙げている）。ページのタイトルは読まず送らない |
 | Health information | No | 扱わない |
 | Financial and payment information | No | 扱わない |
-| Authentication information | **要確認**（本人の答え: No・設問文の記録待ち） | 資格情報そのものは扱わないが、操作時に現在のタブのURL全体をいったん受け取る。設問文を読んで本人が確定する |
+| Authentication information | No | 資格情報そのものは扱わない（操作時に現在のタブのURL全体をいったん受け取り、資格情報の形があれば共有を拒む）。本人が 2026-12-31 の画面の設問文で確認 |
 | Personal communications | No | 扱わない |
 | Location | No | 扱わない |
 | Web history | **Yes** | 利用者が見ているページのURLが、第三者であるXへ渡るため |
-| User activity | **要確認**（本人の答え: No・設問文の記録待ち） | クリック・スクロール・入力内容は読まない。x.com で keydown を1つ見て Escape かどうかだけ判定する（保存も送信もしない）。設問文を読んで本人が確定する |
+| User activity | No | 操作の監視はしない（クリック・スクロール・入力内容・通信は見ない）。x.com で keydown を1つ見て、共有の窓を閉じる Escape かどうかだけ判定する（記録も送信もしない）。本人が 2026-12-31 の画面の設問文で確認 |
 | Website content | **Yes** | ボタンを差し込む位置を探すためにページのDOMを端末内で読むため（ページのタイトルは読まず、Xへも送らない） |
 
 3つの証明にすべてチェック（該当なし・遵守）:

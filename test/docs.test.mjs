@@ -744,9 +744,8 @@ test('アカウント名は「必ず入る」と書いてある（第15回監査
  */
 test('ストアへ貼る github.com の権限説明が、実装と揃っている', () => {
   const body = read('store/LISTING.md');
-  const i = body.indexOf('**Host permission: github.com**');
-  assert.ok(i > 0, 'github.com の権限説明が無い');
-  const section = body.slice(i, body.indexOf('**Host permission: x.com**', i));
+  const section = pasteField(body, '**Host permission justification**');
+  assert.ok(section, 'ホスト権限の説明が無い');
 
   /*
    * 第18回監査 R18-001。この検査は `location.href` と `document.title` が
@@ -2498,4 +2497,58 @@ test('更新の前から開いていたタブの古いボタンを、読み込�
     for (const n of needles) if (!text.includes(n)) missing.push(`${file}: ${n}`);
   }
   assert.deepEqual(missing, [], `GXS_MARK.X84 更新の窓の案内か限界の名指しが無い: ${missing.join(' / ')}`);
+});
+
+/*
+ * Privacy practices タブへ貼る欄の字数（2026-12-31 の本人の画面の写真から）。
+ * 掲載中の版のホスト権限の欄は「1,000/1,000」で、文が途中（This is cover）で切れていた。
+ * 入力欄は 1,000 字で黙って切るので、貼る文の側で収める。
+ *
+ * ホスト権限の欄は github.com と x.com で1つ。切れた位置までの x.com の文は 625 字（改行を2字と
+ * 数えても 635 字）しかなく、github.com の文を足して初めて 1,000 字に届く。なので2つのサイトの説明を
+ * 1つの文にまとめて数える。改行の数え方は確かめていないので、多いほう（1つ2字）で数える。
+ */
+const PASTE_LIMIT = 1000;
+const pastedLength = (text) => text.length + (text.match(/\n/g) || []).length;
+const PASTE_FIELDS = ['### Single purpose', '**activeTab**', '**storage**', '**Host permission justification**'];
+
+/* §3 の見出しの直後のコードブロックを、貼る文そのものとして取り出す */
+function pasteField(body, heading) {
+  const from = body.indexOf('## 3. Privacy practices タブ');
+  const section = body.slice(from, body.indexOf('\n## 4.', from));
+  const at = section.indexOf(heading);
+  if (from < 0 || at < 0) return null;
+  const m = /\n```\n([\s\S]*?)\n```/.exec(section.slice(at));
+  return m ? m[1] : null;
+}
+
+function pasteFieldProblems(body) {
+  const out = [];
+  for (const h of PASTE_FIELDS) {
+    const text = pasteField(body, h);
+    if (!text) { out.push(`${h}: 貼る文が無い`); continue; }
+    const n = pastedLength(text);
+    if (n > PASTE_LIMIT) out.push(`${h}: ${n} 字（上限 ${PASTE_LIMIT}）`);
+  }
+  /* 欄を分けて書くと、合わせて上限を超えても気づけない */
+  if (/\*\*Host permission: /.test(body)) out.push('ホスト権限の説明がサイトごとに分かれている（欄は1つ）');
+  return out;
+}
+
+test('ストアの欄へ貼る文が、欄の上限 1,000 字に収まっている', () => {
+  const body = read('store/LISTING.md');
+  assert.deepEqual(pasteFieldProblems(body), [], `GXS_MARK.X85 貼ると途中で切れる: ${pasteFieldProblems(body).join(' / ')}`);
+  /* 単一用途の写しも同じ文であること（貼る人はどちらの文書から写すか分からない） */
+  assert.ok(read('store/STORE_DASHBOARD_CHANGES.md').includes(pasteField(body, '### Single purpose')),
+    'Single purpose の文が2つの文書で違う');
+});
+
+test('貼る欄の字数の検査が、上限を1字超えた文・無い欄・分けた欄を拒む（対照）', () => {
+  const make = (host, extra = '') => `## 3. Privacy practices タブ\n${PASTE_FIELDS.map((h) =>
+    `\n${h}\n\n\`\`\`\n${h === PASTE_FIELDS[3] ? host : 'ok'}\n\`\`\`\n`).join('')}${extra}\n## 4. 次`;
+  assert.deepEqual(pasteFieldProblems(make('a'.repeat(1000))), [], 'ちょうど 1,000 字を拒んだ');
+  assert.equal(pasteFieldProblems(make('a'.repeat(1001))).length, 1, '1,001 字を通した');
+  assert.equal(pasteFieldProblems(make(`${'a'.repeat(499)}\n${'a'.repeat(500)}`)).length, 1, '改行を1字と数えて通した');
+  assert.equal(pasteFieldProblems(make('ok').replace('**storage**', '')).length, 1, '欄が無い原稿を通した');
+  assert.equal(pasteFieldProblems(make('ok', '\n**Host permission: x.com**\n')).length, 1, 'サイトごとに分けた原稿を通した');
 });
