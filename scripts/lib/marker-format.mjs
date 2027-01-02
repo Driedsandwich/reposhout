@@ -18,5 +18,23 @@
  * だったので、Node が自動で出す `Expected values to be strictly equal:` の
  * `xpected ` が目印として通った（P18／P19）。**一般的な文言を目印にできない**形にする。
  */
+/*
+ * 目印が、assertion に**明示したメッセージの先頭**にあるか（第29回監査 R29-002）。
+ *
+ * 第28回は、Node の自動の見出しを並べて外していた。並べ漏れた形（`ifError got unwanted exception: …`・
+ * 検証関数が false を返したときの `Caught error:`）では、受けたエラーの文に出た目印を明示のメッセージと
+ * 見なした。見出しの種類は Node の版でも変わるので、外す一覧ではなく**認める形を限る**:
+ *   ・本文が目印で始まる
+ *   ・`Missing expected exception（rejection）: ` か `Got unwanted exception（rejection）: ` の直後
+ *     （Node が明示のメッセージの前に付ける。受けたエラーの文は `Actual message:` の側にしか出ない）
+ * それ以外は、明示のメッセージかどうか確かめられないので認めない。先頭の引用符は TAP の値の囲み。
+ */
+const MESSAGE_LEAD = /^['"`]?(?:(?:Missing expected (?:exception|rejection)(?: \([^()\n]*\))?|Got unwanted (?:exception|rejection)): )?/;
+export function markerLeadsMessage(body, marker) {
+  const text = String(body || '');
+  const rest = text.slice(MESSAGE_LEAD.exec(text)[0].length);
+  return rest.startsWith(marker) && !/^[A-Z0-9_.]/.test(rest.slice(marker.length));
+}
+
 export const MARKER_PREFIX = 'GXS_MARK.';
 export const MARKER_RE = /^GXS_MARK\.[A-Z0-9_]{2,}(?:\.[A-Z0-9_]+)*$/;

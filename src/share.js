@@ -700,7 +700,11 @@
     /AIza[0-9A-Za-z_\-]{20,}/,                             // Google API キー
     /-----BEGIN[ A-Z]*PRIVATE KEY/,                        // PEM
     /glpat-[A-Za-z0-9_\-]{10,}/,                           // GitLab
-    /sk-(?:proj-|ant-|live-)?[A-Za-z0-9_\-]{16,}/,         // OpenAI / Anthropic 等
+    /*
+     * `sk-` は語の途中にもある（`task-`・`disk-`・`flask-`）。語の頭にあり、その後に区切りの無い
+     * 16字以上の連なりを含むものだけを鍵とみなす（`task-management-system` を止めていた・2027-01-02）。
+     */
+    /(?:^|[^A-Za-z0-9])sk-(?:[A-Za-z0-9]+[_\-]+)*[A-Za-z0-9]{16,}/,   // OpenAI / Anthropic 等
     /sk_(?:live|test)_[A-Za-z0-9]{10,}/,                   // Stripe
     /rk_(?:live|test)_[A-Za-z0-9]{20,}/,                   // Stripe 制限付きの鍵
     /whsec_[A-Za-z0-9]{20,}/,                              // Stripe webhook の署名の鍵
@@ -709,19 +713,21 @@
     /ya29\.[A-Za-z0-9_\-]{20,}/,                           // Google OAuth の access token
     /npm_[A-Za-z0-9]{20,}/,                                // npm
     /shp(?:at|ss|pa)_[A-Za-z0-9]{16,}/,                    // Shopify
-    /SG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}/         // SendGrid
+    /(?:^|[^A-Za-z0-9])SG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}/   // SendGrid
   ];
 
   /*
-   * 定義の外の業者の鍵は、大小文字と数字が細かく入れ替わる乱数の列が多い。
-   * その形を拾うための線。小文字だけの鍵は拾えない（この判定の限界）。
-   * 実在の所有者名とリポジトリ名 5,186 件では誤って止めた物が 0 件、
-   * 乱数の鍵の形 2,000 件では 92% を拾った（2026-11-28 に実測）。
+   * 定義の外の業者の鍵は、大小文字と数字が細かく入れ替わる乱数の列が多い。その形を拾うための線。
+   * 入れ替わりの細かさだけで決めると、`HowToUseGitAndGitHub` のように短い単語をつないだ普通の名前も
+   * 止まる（第29回監査 R29-001）。大文字の始まりで区切ると、単語なら断片に母音があり、乱数なら
+   * 1字だけの断片や母音の無い断片が並ぶので、その多さで決める。
+   * 実在の所有者名/リポジトリ名 7,910 組で誤って止めた物は 0 件。乱数の英数字（20〜48字）は
+   * 85〜93%、英字だけの乱数（24〜40字）は 約7割 を拾った（2027-01-02 に実測）。残りと、小文字だけの鍵は拾えない。
    */
   var RANDOM_RUN_MIN_LENGTH = 20;
-  var RANDOM_RUN_MIN_SWITCH_RATIO = 0.4;
+  var RANDOM_RUN_CHARS_PER_FRAGMENT = 7;
 
-  /* 英数字の連なりだけを見て、種類の入れ替わりが細かいものを鍵とみなす */
+  /* 英数字の連なりだけを見て、単語らしくない断片が多いものを鍵とみなす */
   function looksLikeRandomRun(text) {
     var runs = String(text).match(/[A-Za-z0-9]+/g);
     if (!runs) return false;
@@ -729,20 +735,24 @@
       var run = runs[i];
       if (run.length < RANDOM_RUN_MIN_LENGTH) continue;
       if (!/[A-Z]/.test(run) || !/[a-z]/.test(run)) continue;
-      var switches = 0;
-      for (var j = 1; j < run.length; j++) {
-        if (charKind(run.charAt(j - 1)) !== charKind(run.charAt(j))) switches++;
-      }
-      if (switches / (run.length - 1) >= RANDOM_RUN_MIN_SWITCH_RATIO) return true;
+      if (unwordlyFragments(run) * RANDOM_RUN_CHARS_PER_FRAGMENT > run.length) return true;
     }
     return false;
   }
 
-  /* 文字の種類。大文字・小文字・数字の3種だけを区別する */
-  function charKind(ch) {
-    if (ch >= 'A' && ch <= 'Z') return 0;
-    if (ch >= 'a' && ch <= 'z') return 1;
-    return 2;
+  /*
+   * 単語らしくない断片の数。1字だけの英字と、母音の無い3字までの断片（`Kq`・`xF` の類）。
+   * 大文字だけの略語（CSV・SQL）、4字以上の略語（Http・Mqtt）、数字は数えない。
+   */
+  function unwordlyFragments(run) {
+    var parts = run.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+/g) || [];
+    var n = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      if (part.length === 1) n++;
+      else if (part.length <= 3 && /[a-z]/.test(part) && !/[aeiouy]/i.test(part)) n++;
+    }
+    return n;
   }
 
   /* 制御文字。普通のURLには入らない */

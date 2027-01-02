@@ -56,7 +56,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, isAbsolute, resolve, relative, basename, sep } from 'node:path';
 import { countTestName as countDeclaredTestName, testSpanText } from './lib/test-decls.mjs';
-import { MARKER_PREFIX, MARKER_RE } from './lib/marker-format.mjs';
+import { MARKER_PREFIX, MARKER_RE, markerLeadsMessage } from './lib/marker-format.mjs';
 import { parseShard, shardOf } from './lib/shard.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -501,28 +501,6 @@ const NOT_OK = /^(\s*)not ok \d+ - (.+?)\s*$/gm;
  * 「assertion として落ちたことになっていない」と読んだ＝CI が進めなくなった。
  * 診断は `---` で開き `...` で閉じる。**開きと同じ字下げの行だけ**をキーにする。
  */
-/*
- * 目印は **assertion に明示したメッセージ**の中にあるときだけ数える（第28回監査 R28-106）。
- * Node は、メッセージの無い assertion では本文を自動の見出し（`Expected values to be …`・
- * `The expression evaluated to a falsy value:` など）で始め、メッセージがあってもその後ろに比べた値の
- * 差分（`+ actual - expected` 以下）を付ける。Map・Set の要素は actual／expected の欄に出ず、
- * この差分の中にだけ出る（Node 22 で実測）。差分や自動の見出しにある目印は、目印を持つ assertion が
- * 落ちた証拠にならない。
- */
-const GENERATED_HEADS = [/^Expected values to be /, /^Expected "actual" /, /^The expression evaluated to a falsy value/,
-  /^Values have same structure but are not reference-equal/, /^Values identical but not reference-equal/,
-  /^The input did not match the regular expression/, /^The input was expected to not match/];
-function explicitMessage(body) {
-  const text = String(body || '');
-  /*
-   * `Missing expected rejection: <メッセージ>`・`Got unwanted exception: <メッセージ>` は、明示のメッセージを
-   * 見出しの後ろに付ける（Node 22 で実測）。後者は投げた側の文（`Actual message:` 以下）を明示の部分に入れない。
-   */
-  if (/^Got unwanted (?:exception|rejection)/.test(text)) return text.split('\nActual message:')[0];
-  if (GENERATED_HEADS.some((re) => re.test(text.split('\n')[0]))) return '';
-  const legend = text.indexOf('\n+ actual - expected');
-  return legend >= 0 ? text.slice(0, legend) : text;
-}
 function failureDetails(output) {
   const lines = output.split('\n');
   const out = [];
@@ -1172,14 +1150,6 @@ for (const m of mutations) {
       matchedBody: maskSecrets(String(hits[0].body || ''), 600) });
     continue;
   }
-  if (String(hits[0].body || '').includes(marker) && !explicitMessage(hits[0].body).includes(marker)) {
-    results.push({ ...withRun, outcome: 'runner_error', failureKind: 'marker_in_generated_message',
-      error: `目印「${marker}」が Node の自動の見出しか比べた値の差分にだけ出ている——目印を持つ assertion が落ちたとは言えない`,
-      expectedFailureKind: wantKind, actualFailureKind: gotKind,
-      expectedFailureMatched: false,
-      matchedBody: maskSecrets(String(hits[0].body || ''), 600) });
-    continue;
-  }
   if (!String(hits[0].body || '').includes(marker)) {
     results.push({ ...withRun, outcome: 'runner_error', failureKind: 'marker_not_found',
       error: `宣言したテストは宣言した種類で落ちたが、目印「${marker}」が本文に無い`
@@ -1200,6 +1170,19 @@ for (const m of mutations) {
   if (!savedBody.includes(marker)) {
     results.push({ ...withRun, outcome: 'runner_error', failureKind: 'marker_not_in_receipt',
       error: `目印「${marker}」が、証跡に残す本文には無い（伏字か長さで消えている）`,
+      expectedFailureKind: wantKind, actualFailureKind: gotKind,
+      expectedFailureMatched: false, matchedBody: savedBody });
+    continue;
+  }
+  /*
+   * ⚠️ 目印は **assertion に明示したメッセージの先頭**にあるときだけ数える（第28回 R28-106・第29回 R29-002）。
+   * 自動の見出し・比べた値の差分・受けたエラーの文に出た目印は、目印を持つ assertion が落ちた証拠にならない。
+   * 外の検証器も、残した本文に同じ読み手を当てる。
+   */
+  if (!markerLeadsMessage(savedBody, marker)) {
+    results.push({ ...withRun, outcome: 'runner_error', failureKind: 'marker_in_generated_message',
+      error: `目印「${marker}」が明示したメッセージの先頭に無い（自動の見出し・差分・受けたエラーの文の中にある）`
+        + '——目印を持つ assertion が落ちたとは言えない',
       expectedFailureKind: wantKind, actualFailureKind: gotKind,
       expectedFailureMatched: false, matchedBody: savedBody });
     continue;

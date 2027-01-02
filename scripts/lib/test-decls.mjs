@@ -143,28 +143,30 @@ export function countTestName(src, want) {
 }
 
 /**
- * `test(` の開き括弧に対応する閉じ括弧の次の位置。文字列・テンプレート・コメント・正規表現の
- * 中の括弧は数えない。閉じが見つからなければ -1（推測で範囲を広げない）。
+ * `test(` の呼び出しの閉じ括弧の次の位置。決められなければ -1（推測で範囲を広げない）。
+ *
+ * 自前で括弧を数えると、正規表現の中の括弧を読み違えたときに範囲が後ろへ延びる。延びた範囲も
+ * カンマでつながっていれば1つの式として読めるので、後から構文を確かめても見分けられなかった
+ * （第28回 R28-107・第29回 R29-003）。**前から順に `)` ごとに Node の構文解析器で読み、初めて
+ * 式として閉じた所**を終わりにする（実行はしない）。呼び出しの途中で切れば括弧か文字列が
+ * 閉じず、式として読めないので、初めて読めた所が呼び出しの終わりになる。
  */
 function callEnd(src, start) {
-  let i = src.indexOf('(', start);
-  if (i < 0) return -1;
-  let depth = 0;
-  let prev = '(';
-  while (i < src.length) {
-    const c = src[i];
-    const two = src.slice(i, i + 2);
-    if (two === '//') { const e = src.indexOf('\n', i); i = e < 0 ? src.length : e; continue; }
-    if (two === '/*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? src.length : e + 2; continue; }
-    if (c === "'" || c === '"') { i = skipQuoted(src, i, c); prev = c; continue; }
-    if (c === '`') { i = skipTemplate(src, i); prev = c; continue; }
-    if (c === '/' && slashStartsRegex(src, i, prev)) { i = skipRegex(src, i); prev = '/'; continue; }
-    if (c === '(') depth++;
-    else if (c === ')') { depth--; if (depth === 0) return i + 1; }
-    if (!/\s/.test(c)) prev = c;
-    i++;
+  for (let i = src.indexOf(')', start); i >= 0; i = src.indexOf(')', i + 1)) {
+    if (parsesAsExpression(src.slice(start, i + 1))) return i + 1;
   }
   return -1;
+}
+
+function parsesAsExpression(text) {
+  /* import.meta はモジュールの外では書けないので、識別子へ置き換えてから読む */
+  const code = `(\n${text.replace(/\bimport\.meta\b/g, '__gxs_imeta')}\n)`;
+  try {
+    new vm.Script(code, { filename: 'test-span-check' });
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 /**
@@ -180,28 +182,8 @@ export function testSpanText(src, want) {
   if (idx < 0 || decls.filter((d) => d.name === want).length !== 1) return null;
   const end = callEnd(src, decls[idx].start);
   if (end < 0) return null;
-  /*
-   * ⚠️ 読み違えて閉じ括弧を見落とすと、範囲が次のテストまで延びる（第28回監査 R28-003）。
-   * 次の宣言を越えた範囲は推測なので使わない（null＝範囲を決められない、で止める）。
-   */
+  /* 中に別のテストの宣言があると、目印がどちらの物か決まらない（第28回監査 R28-003） */
   const next = decls[idx + 1];
   if (next && end > next.start) return null;
-  const span = src.slice(decls[idx].start, end);
-  /*
-   * ⚠️ 次の宣言が無いと、上の検査は働かない（第28回監査 R28-107。最後のテストの後ろの文まで範囲が延びた）。
-   * 範囲が**それ1つの呼び出しの式**として読めるかを、Node の構文解析器で確かめる（実行はしない）。
-   * 延びた範囲は文の並びを含むので、括弧で囲んだ式としては読めない。読めなければ範囲を決めない。
-   */
-  return parsesAsOneCall(span) ? span : null;
-}
-
-function parsesAsOneCall(span) {
-  /* import.meta はモジュールの外では書けないので、同じ長さの識別子へ置き換えてから読む */
-  const code = `(\n${span.replace(/\bimport\.meta\b/g, '__gxs_imeta')}\n)`;
-  try {
-    new vm.Script(code, { filename: 'test-span-check' });
-    return true;
-  } catch (e) {
-    return false;
-  }
+  return src.slice(decls[idx].start, end);
 }

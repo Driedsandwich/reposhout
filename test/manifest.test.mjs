@@ -450,27 +450,34 @@ function ciStructureProblems(wf) {
     out.push(`変異の束が 1〜6 を1回ずつになっていない: ${JSON.stringify(shards)}`);
   }
   /*
-   * 必須の検証は**行頭で走るコマンド**として書く（第28回監査 R28-108）。第28回の便A の是正は run の中に
-   * 名前があるかを見ていたので、`echo node scripts/…`・`if false; then … fi`・`… || true` でも通った。
-   * 採る形を限る: 必須の手順の run は、決めたコマンドで始まる行を持ち、シェルの制御や失敗の握りつぶしを
-   * 持たない。手順の shell の付け替えも拒む。単体（Linux・Windows）・E2E も対象にする。
+   * 必須の検証のステップは、**run の全文が決めた命令と同じ**で、name と run 以外のキーを持たないこと。
+   * 第28回は行頭のコマンドと禁じる語を見ていた（R28-108）が、YAML が行を畳む `run: >` では、2行目が
+   * 表示される文字列になっても命令と読んだ（第29回監査 R29-004）。実行されない書き方は数え切れないので、
+   * 外す形を並べず、いまの書き方だけを認める。run は1行か `|` だけを読み、ほかの書き方は null で拒む。
    */
-  const MUST_RUN = [['test', 'npm run test:unit'], ['test', 'npm run test:e2e'], ['windows', 'npm run test:unit'],
-    ['mutations', 'npm run test:mutations'], ['mutations', 'node scripts/verify-mutation-receipt.mjs'],
-    ['mutation-coverage', 'node scripts/verify-mutation-coverage.mjs']];
-  const CONTROL = /\|\||&&|;|`|\$\(|(?:^|\s)(?:if|then|else|fi|exit|true|false|set|trap)(?:\s|$)/;
-  const runLines = (run) => String(run || '').replace(/\\\n\s*/g, ' ').split('\n').map((s) => s.trim())
-    .filter((s) => s && !/^[|>][-+]?$/.test(s));
-  for (const [j, cmd] of MUST_RUN) {
+  const MUST_RUN = [
+    ['test', ['npm run test:unit']], ['test', ['npm run test:e2e']], ['windows', ['npm run test:unit']],
+    ['mutations', ['npm run test:mutations -- --shard ${{ matrix.shard }}/6 --receipt mutation-receipt.json']],
+    ['mutations', ['node scripts/verify-mutation-receipt.mjs mutation-receipt.json --expected-commit "$GITHUB_SHA" --spec test/mutations.json']],
+    ['mutation-coverage', ['ls -R receipts',
+      'node scripts/verify-mutation-coverage.mjs receipts/*/mutation-receipt.json --expected-commit "$GITHUB_SHA" --spec test/mutations.json']]
+  ];
+  const runLines = (run) => {
+    const [head, ...rest] = String(run || '').split('\n');
+    if (!rest.length) return [head];
+    if (!/^\|[-+]?$/.test(head)) return null;
+    return rest.join('\n').replace(/\\\n/g, '').split('\n');
+  };
+  for (const [j, want] of MUST_RUN) {
     const steps = jobs[j] ? jobs[j].steps : [];
-    const step = steps.find((st) => runLines(st.keys.run).some((l) => l === cmd || l.startsWith(`${cmd} `)));
-    if (!step) { out.push(`${j} に「${cmd}」を行頭で走らせるステップが無い`); continue; }
-    if ('if' in step.keys) out.push(`${cmd} のステップに if: がある（飛ばせる）`);
-    if ('continue-on-error' in step.keys) out.push(`${cmd} のステップに continue-on-error がある`);
-    if ('shell' in step.keys) out.push(`${cmd} のステップの shell を付け替えている`);
-    const ctl = runLines(step.keys.run).filter((l) => CONTROL.test(l));
-    if (ctl.length) out.push(`${cmd} のステップの run にシェルの制御か失敗の握りつぶしがある: ${ctl[0]}`);
+    const cmd = want[want.length - 1].split(' ').slice(0, 3).join(' ');
+    const step = steps.find((st) => JSON.stringify(runLines(st.keys.run)) === JSON.stringify(want));
+    if (!step) { out.push(`${j} に「${cmd}」だけを走らせるステップが無い`); continue; }
+    const extra = Object.keys(step.keys).filter((k) => k !== 'name' && k !== 'run');
+    if (extra.length) out.push(`${cmd} のステップに ${extra[0]}: がある（飛ばす・握りつぶす・別の場所で走らせることができる）`);
   }
+  /* コメントを先に除くので、続きの行の途中のコメント（そこで命令が切れる）は読み落とす。形として拒む */
+  if (/\\\n\s*#/.test(wf)) out.push('続きの行の途中にコメントがある（そこで命令が切れる）');
   /* ジョブの段の引用符つきのキー（"if": など）と、既定のシェルの付け替えは読めない形として拒む */
   for (const j of Object.keys(jobs)) {
     const odd = jobs[j].head.split('\n').filter((l) => /^ {4}["']/.test(l));
@@ -548,6 +555,36 @@ test('CI の構造の読み手が、実行しない文字列・握りつぶし�
     'GXS_MARK.X80 Linux の単体試験のステップの if: false を見逃した');
   assert.ok(bad(wf.replace('      - name: 単体テスト（Windows）\n', '      - name: 単体テスト（Windows）\n        shell: bash\n'), 'shell の付け替え').length > 0,
     '必須の手順の shell の付け替えを見逃した');
+});
+
+test('CI の構造の読み手が、折り畳まれて表示されるだけの命令を、実行と見なさない（R29-004）', () => {
+  /*
+   * 第29回監査 R29-004。`run: >` は改行を空白へ畳むので、下の1つ目は `echo npm run test:e2e` になる。
+   * 物理行ごとに読んでいた読み手は、2行目を実行される命令と見なして問題 0 件を返した（監査で実測）。
+   */
+  const wf = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const E2E = '        run: npm run test:e2e\n';
+  const shapes = {
+    '折り畳み（>）': '        run: >\n          echo\n          npm run test:e2e\n',
+    '折り畳み（>-）': '        run: >-\n          echo\n          npm run test:e2e\n',
+    '続きの行のある素の値': '        run: echo\n          npm run test:e2e\n',
+    '引用符つきの値': '        run: "echo\n          npm run test:e2e"\n',
+    'ヒアドキュメントの中': "        run: |\n          cat <<'EOF'\n          npm run test:e2e\n          EOF\n",
+    '閉じない引用符の中': '        run: |\n          echo "\n          npm run test:e2e\n          "\n',
+    '命令の前で終わらせる': '        run: |\n          exit 0\n          npm run test:e2e\n'
+  };
+  for (const [name, run] of Object.entries(shapes)) {
+    const w = wf.replace(E2E, run);
+    assert.notEqual(w, wf, `題材が当たっていない: ${name}`);
+    assert.ok(ciStructureProblems(w).length > 0, `GXS_MARK.X90 実行されない形を、実行と見なした: ${name}`);
+  }
+  assert.ok(ciStructureProblems(wf.replace(E2E, `${E2E}        working-directory: /tmp\n`)).length > 0,
+    'GXS_MARK.X92 別の場所で走らせるステップを、必須の検証と見なした');
+  const ARGS = '            receipts/*/mutation-receipt.json';
+  assert.ok(wf.includes(ARGS) && ciStructureProblems(wf.replace(ARGS, `            # 途中のコメント\n${ARGS}`)).length > 0,
+    'GXS_MARK.X94 続きの行の途中のコメントで引数が切れる命令を見逃した');
+  /* 対照: 同じ命令を `run: |` の1行で書いた形は、実行されるので拒まない */
+  assert.deepEqual(ciStructureProblems(wf.replace(E2E, '        run: |\n          npm run test:e2e\n')), [], '実行される形を拒んだ');
 });
 
 test('CIが、変異の証跡を外から検証している（R25-003）', () => {
