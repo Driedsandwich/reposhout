@@ -95,18 +95,18 @@ PRのCIはそもそも成果物を残しません（作れることの確認だ�
 **今回出す正本**（正本のファイルは [SUBMISSION_CANDIDATE.json](SUBMISSION_CANDIDATE.json)）:
 
 ```
-成果物 : reposhout-package-734d30407a573c6f502be0eca148733f1a652863
+成果物 : reposhout-package-32d2981172d477134c835108a78f2f32225256f2
 中のZIP : reposhout-1.1.8.zip
-大きさ : 47,839 B / 11ファイル
-SHA-256 : eb3d8b8bafd081ef24a9343bb5360f9835e9ed16b469c8f75d6686f718e4cc88
+大きさ : 47,326 B / 11ファイル
+SHA-256 : 3acc42cafc819e2a2e4cb7ff58ee241e4e2c020d58afd90c463e31971991afc6
 ```
 
-第29回監査の是正（PR #44）を main へマージしたあと、main への push で走った CI（run 53267640783）が
+第30回監査の是正（PR #46）を main へマージしたあと、main への push で走った CI（run 53277980863）が
 作ったものを、ダウンロードして実測した値です（外側の成果物のバイト数とハッシュも、
 GitHub の API が申告する digest と一致することを確かめました）。同じコミットを独立に
 クローンして作り直したZIPとも**バイト一致**します。
-前の候補（`reposhout-package-2480de54…`）は第29回監査で却下し、出荷物（`src/share.js`）を直したので、
-前の候補とは別のバイト列です（正本の `history` の `rejected_by_R29`）。
+前の候補（`reposhout-package-734d3040…`）は第30回監査で却下し、出荷物（`src/share.js`）を直したので、
+前の候補とは別のバイト列です（正本の `history` の `rejected_by_R30`）。
 **タグはまだ打っていません**（外部監査に合格してから打ちます）。
 却下した成果物は提出しません（理由は正本の `history` にあります）。
 
