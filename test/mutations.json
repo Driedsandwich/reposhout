@@ -3450,7 +3450,7 @@
       "replace": "    /(?!)/",
       "expectedFailure": {
         "testName": "語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵と見誤らない（R29-001 と同じ種類）",
-        "diagnosticMarker": "GXS_MARK.X97"
+        "diagnosticMarker": "GXS_MARK.X99"
       }
     }
   ]

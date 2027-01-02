@@ -488,15 +488,17 @@ test('語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵�
    */
   const tail = 'abc4defghijklmnopqrstuvw';
   const repoSegs = [J('sk', '-', tail), J('sk', '-proj-', KEY_TAIL_MIXED), J('sk', '-ant-api03-', tail),
-                    J('my_sk', '-', tail), J('sk', '-proj-', 'Ab-9_x-', tail),
-                    J('SG', '.', `${tail}.${tail}`), J('my-SG', '.', `${tail}.${tail}`)];
+                    J('my_sk', '-', tail), J('sk', '-proj-', 'Ab-9_x-', tail)];
+  for (const seg of [J('SG', '.', `${tail}.${tail}`), J('my-SG', '.', `${tail}.${tail}`), J('SG', '%2E', `${tail}.${tail}`)]) {
+    for (const u of SHARE_ROUTES('o', seg)) assertRefusedAtExit(u, 'GXS_MARK.X99');
+  }
   for (const seg of repoSegs) {
     for (const u of SHARE_ROUTES('o', seg)) assertRefusedAtExit(u, 'GXS_MARK.X97');
   }
   for (const seg of [J('sk', '-', tail), J('sk', '-proj-', tail), J('sk', '-ant-api03-', tail), J('my-sk', '-', tail)]) {
     for (const u of SHARE_ROUTES(seg, 'r')) assertRefusedAtExit(u, 'GXS_MARK.X97');
   }
-  for (const seg of [J('%73k', '-', tail), J('sk', '%2D', tail), J('%2573k', '-proj-', tail), J('SG', '%2E', `${tail}.${tail}`)]) {
+  for (const seg of [J('%73k', '-', tail), J('sk', '%2D', tail), J('%2573k', '-proj-', tail)]) {
     for (const u of SHARE_ROUTES('o', seg)) assertRefusedAtExit(u, 'GXS_MARK.X97');
   }
 });
