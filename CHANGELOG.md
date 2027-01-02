@@ -11,6 +11,12 @@
 第15回の5件への対応を含む。版は 1.1.8 のまま。直前の成果物
 （`reposhout-package-ee4ca3d7…` / `0c16c326…`）は**提出しない**（`rejected_by_R22`）。
 
+### 提出候補の付け替え（第30回監査の却下）
+
+第30回監査で却下した候補（`reposhout-package-734d3040…`）から、第30回監査の是正（PR #46）を取り込んだ
+main への push の成果物（`reposhout-package-32d29811…`）へ付け替えた。中の ZIP は SHA-256 `3acc42ca…`（前は `eb3d8b8b…`）。
+前の候補は正本の `history` に `rejected_by_R30` で残した。提出ゲート（strict）の照合は外していない。
+
 ### 第30回監査で直したもの（2027-01-02）
 
 判定は NOT_READY（技術の指摘は P2 1件）。**出荷物が変わる**（`src/share.js`）。

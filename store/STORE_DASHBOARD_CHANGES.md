@@ -148,10 +148,10 @@ https://github.com/Driedsandwich/reposhout/blob/main/SUPPORT.md
 今回出すもの:
 
 ```
-成果物 : reposhout-package-734d30407a573c6f502be0eca148733f1a652863
+成果物 : reposhout-package-32d2981172d477134c835108a78f2f32225256f2
 中のZIP : reposhout-1.1.8.zip
-大きさ : 47,839 B / 11ファイル
-SHA-256 : eb3d8b8bafd081ef24a9343bb5360f9835e9ed16b469c8f75d6686f718e4cc88
+大きさ : 47,326 B / 11ファイル
+SHA-256 : 3acc42cafc819e2a2e4cb7ff58ee241e4e2c020d58afd90c463e31971991afc6
 ```
 
 正本のファイルは [SUBMISSION_CANDIDATE.json](SUBMISSION_CANDIDATE.json) です。
