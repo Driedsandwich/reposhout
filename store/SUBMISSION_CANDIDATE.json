@@ -17,14 +17,14 @@
   "itemId": "joaipdjaiefbenoijcekdnjagiadikkd",
   "version": "1.1.8",
   "tag": null,
-  "sourceCommit": "8dc4f9c2386f0201403e9167776ab587629e7f6e",
-  "treeSha": "2bad27fd343b26f30bfd71dbf65eb4993410dc6f",
-  "runId": "38044141102",
-  "artifactName": "reposhout-package-8dc4f9c2386f0201403e9167776ab587629e7f6e",
+  "sourceCommit": "2480de5492e4deb8ac65412700758748df76f8dc",
+  "treeSha": "ce8e5460b7ebb96f5ebd2d0c229dce9baa763f19",
+  "runId": "53256109226",
+  "artifactName": "reposhout-package-2480de5492e4deb8ac65412700758748df76f8dc",
   "innerName": "reposhout-1.1.8.zip",
-  "innerBytes": 46429,
+  "innerBytes": 47465,
   "innerFiles": 11,
-  "innerSha256": "54cbd938089130a36be8614d6d8f32dd368f736d3355b9f95a6d27d887f50d95",
+  "innerSha256": "5f265ba85ef02978ad984f0503b94f7f75038782703c06f8047391375b0d04a2",
   "privacyPolicyUrl": "https://github.com/Driedsandwich/reposhout/blob/main/PRIVACY.md",
   "confirmationTimeZone": "Asia/Tokyo",
   "note": "選ぶ基準は、上の構造化された欄（artifactName / innerSha256 / innerBytes / innerFiles）だけ。ここに run 番号・バイト数・ハッシュ・監査の回次を書き写さない（第20回監査 R20-004。写した値は成果物を差し替えても取り残され、どちらが正しいか分からなくなる）。この候補は、main への push で走った CI の成果物をダウンロードし、外側のハッシュが GitHub の API が申告する digest と一致することを確かめたうえで内側を実測し、同じコミットを独立にクローンして作り直したZIPとバイト一致することも確認して確定した。タグは外部監査に合格するまで打たない。却下した成果物は history にある。",
@@ -385,6 +385,22 @@
         "R27-207"
       ],
       "reason": "R27-001: ルートの表が継承した名前（toString・constructor・__proto__ など）を許可ルートとして扱い、9種別の外を共有した。 R27-002: ドメインに見える名前を多く数えて上限で断るとき、理由を credential_like に畳んでいた。 R27-003: 通常タブで開いたとき、画面内ボタンの経路だけ Esc の案内を出していた。 R27-004: 案内の要素を固定 ID で探し、ページ側の同名の要素を書き換え・削除した。 R27-005: README 英日・SECURITY・PRIVACY・掲載原稿・申告の正本に、実挙動より強い言い切りと古い仕様が残っていた。 R27-006: 提出ゲートが ready 以外の status の候補も通した。 R27-007: 実ファイルを pending と決め打ちする試験が、本人の正しい記録で落ちる形だった。 R27-011: 却下の記録の理由文が指摘 ID を漏れなく説明していなかった。 R27-012: 名前空間の台帳の説明が古い分岐のままで、公開0件から非公開の不存在まで言い切っていた。 R27-013: 合成の Escape でも閉じる処理へ進んだ。 R27-101: 証跡の検証器が、非検知の結果行を全件検知として通した。 R27-102: 証跡の検証器が証跡に正本を選ばせ、正本の形が壊れていると照合を飛ばした。 R27-103: 証跡の検証器が前後のハッシュ・手元の変更・変異前の対照を実体と照合していなかった。 R27-104: 目印が比べた値に出るだけで検知になり、テストの範囲が呼び出しの外まで広かった。 R27-105: ランナーが途中の証跡の書き込み失敗と復旧失敗のあとも進んだ。 R27-106: 証跡の出力先が入力を指すと上書きし、比較の基準にも取り込んだ。 R27-107: hardlink 越しに repo の外のファイルを書き換えられた。 R27-108: 提出ゲートの入力の形（欄の種類・確認の要否・証明・収録数）で必須の検査を外せた。 R27-109: CI の構造の試験が文字列の有無だけを見て、strict が必須ジョブを2つしか見なかった。 R27-110: ランナーが知らない引数の名前と空の値を値として受け取った。 R27-111: 日付を渡すと時刻帯の検証が飛び、表示も実際の値と違った。 R27-112: 変異 M30 の説明が置換の実態と違った。 R27-201: 便 C から見た R27-001 と同じ根（成功した結果の kind が許可の外になる）。 R27-202: 便 C から見た R27-002 と同じ根（最大寸法の試験が文字の構成を見ていなかった）。 R27-203: 便 C から見た R27-003 と同じ根（接続後の最終の案内の数）。 R27-204: E2E の待ちが評価の例外を陰性の時間切れと区別せず、swSession の待ちを確かめる対照が無かった。 R27-205: 提出ゲートの成功の対照が本物の ZIP と読み手を通らず、CLI に成功の対照が無かった。 R27-206: 便 C から見た R27-109 と同じ根（strict の CI ジョブが2つだけ）。 R27-207: 多重デコードの上限の試験の題材が一度も変化していなかった。 出荷物（src/share.js・content.js・esc-close.js）を直したので、この候補のバイト列は提出しない（本人待ちの3件＝データ申告の2欄・Web Intent・外部監査の申告は、指摘IDに数えない）。"
+    },
+    {
+      "version": "1.1.8",
+      "sourceCommit": "8dc4f9c2386f0201403e9167776ab587629e7f6e",
+      "treeSha": "2bad27fd343b26f30bfd71dbf65eb4993410dc6f",
+      "runId": "38044141102",
+      "artifactName": "reposhout-package-8dc4f9c2386f0201403e9167776ab587629e7f6e",
+      "innerName": "reposhout-1.1.8.zip",
+      "innerBytes": 46429,
+      "innerFiles": 11,
+      "innerSha256": "54cbd938089130a36be8614d6d8f32dd368f736d3355b9f95a6d27d887f50d95",
+      "status": "superseded_shipped_changed",
+      "expiresAt": "2026-10-24T10:23:04Z",
+      "supersededOn": "2027-01-02",
+      "supersededBy": "2480de5492e4deb8ac65412700758748df76f8dc",
+      "reason": "監査の却下ではない。この候補の後に出荷物を直した（PR #34・PR #39〜#41）。GitHub の保存期限（14日）でも失効している（API の expires_at 2026-10-24T10:23:04Z・2027-01-02 に API の一覧に無い）"
     }
   ]
 }
