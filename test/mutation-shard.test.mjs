@@ -10,11 +10,11 @@
  *   ③ 覆えていない証跡を、数え直す器が拒むこと
  * を見る。
  */
+import { makeTmpDir } from './helpers/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync, mkdtempSync, mkdirSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT } from './helpers/load.mjs';
 import { makeFixture, mut } from './helpers/mutation-fixture.mjs';
@@ -94,7 +94,7 @@ test('束の指定がおかしければ、1件も測らない（R26-002）', () 
  * 数え直す器（verify-mutation-coverage.mjs）
  * ------------------------------------------------------------------ */
 
-const DIR = mkdtempSync(join(tmpdir(), 'reposhout-cov-'));
+const DIR = makeTmpDir('reposhout-cov-');
 let seq = 0;
 const HEX = (s) => execFileSync(process.execPath, ['-e',
   `process.stdout.write(require('crypto').createHash('sha256').update(${JSON.stringify(s)}).digest('hex'))`],

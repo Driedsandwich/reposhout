@@ -1705,7 +1705,7 @@
       "id": "W03",
       "file": "scripts/run-mutations.mjs",
       "find": "    rec.body = body.join('\\n');",
-      "replace": "    rec.body = output;",
+      "replace": "    rec.body = `${body.join('\\n')}\\n${output}`;",
       "test": "test/mutation-evidence.test.mjs",
       "desc": "目印を出力全体から探せるようにする",
       "expectedFailure": {

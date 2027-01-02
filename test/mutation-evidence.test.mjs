@@ -8,11 +8,10 @@
  *（打ち切られると「検知できたはず」が「結果は何も言えない」に化ける）。
  * 題材の道具は helpers/mutation-fixture.mjs にある。
  */
+import { makeTmpDir } from './helpers/tmp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync, readFileSync, existsSync, readdirSync, mkdirSync, rmSync, mkdtempSync,
-  symlinkSync, linkSync, lstatSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, readFileSync, existsSync, readdirSync, mkdirSync, rmSync, symlinkSync, linkSync, lstatSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -973,7 +972,7 @@ test('証跡の出力先の内外を、名前の頭の .. で取り違えない�
 });
 
 const canLink = (kind) => {
-  const d = mkdtempSync(join(tmpdir(), 'reposhout-link-'));
+  const d = makeTmpDir('reposhout-link-');
   try {
     writeFileSync(join(d, 'a'), 'a');
     if (kind === 'symlink') symlinkSync(join(d, 'a'), join(d, 'b')); else linkSync(join(d, 'a'), join(d, 'b'));

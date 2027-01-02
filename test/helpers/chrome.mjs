@@ -7,8 +7,9 @@
  *    --remote-debugging-pipe と --enable-unsafe-extension-debugging が要る）
  *  - x.com / github.com をローカルのHTTPSサーバへ向ける（外部通信をしない）
  */
+import { makeTmpDir } from './tmp.mjs';
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, copyFileSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, copyFileSync, readFileSync } from 'node:fs';
 import { tmpdir, platform } from 'node:os';
 import { join, dirname } from 'node:path';
 import https from 'node:https';
@@ -46,7 +47,7 @@ export function findChrome() {
 
 /* 出荷する一覧のファイルだけを別ディレクトリへ並べる。E2Eは「配布物そのもの」を読み込む */
 export function stageExtension() {
-  const dir = mkdtempSync(join(tmpdir(), 'reposhout-ext-'));
+  const dir = makeTmpDir('reposhout-ext-');
   for (const rel of PACKAGE_FILES) {
     const dest = join(dir, rel);
     mkdirSync(dirname(dest), { recursive: true });
@@ -57,7 +58,7 @@ export function stageExtension() {
 
 /* テスト専用の自己署名証明書。Chrome側は --ignore-certificate-errors で受ける */
 function makeCert() {
-  const dir = mkdtempSync(join(tmpdir(), 'reposhout-cert-'));
+  const dir = makeTmpDir('reposhout-cert-');
   const key = join(dir, 'key.pem');
   const cert = join(dir, 'cert.pem');
   try {
@@ -153,7 +154,7 @@ export class Cdp {
 
 export async function launchChrome({ port, extraArgs = [] } = {}) {
   const bin = findChrome();
-  const profile = mkdtempSync(join(tmpdir(), 'reposhout-profile-'));
+  const profile = makeTmpDir('reposhout-profile-');
   const args = [
     '--headless=new',
     '--disable-gpu',
