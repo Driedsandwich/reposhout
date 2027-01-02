@@ -95,8 +95,8 @@
   "storage": "chrome.storage.session に、拡張自身が開いたウィンドウのIDと、開いた時刻だけ。URLも投稿本文もタイトルも保存しない",
   "webIntentStatus": "owner_accepted_risk",
   "ownerConfirmationStatus": {
-    "authentication_information": "pending",
-    "user_activity": "pending",
+    "authentication_information": "confirmed",
+    "user_activity": "confirmed",
     "website_content": "Yes"
   },
   "_boundToCode": [
