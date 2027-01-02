@@ -17,14 +17,14 @@
   "itemId": "joaipdjaiefbenoijcekdnjagiadikkd",
   "version": "1.1.8",
   "tag": null,
-  "sourceCommit": "2480de5492e4deb8ac65412700758748df76f8dc",
-  "treeSha": "ce8e5460b7ebb96f5ebd2d0c229dce9baa763f19",
-  "runId": "53256109226",
-  "artifactName": "reposhout-package-2480de5492e4deb8ac65412700758748df76f8dc",
+  "sourceCommit": "734d30407a573c6f502be0eca148733f1a652863",
+  "treeSha": "d5da44c9044dd29e6d5ee79a27ea0634637fc5ee",
+  "runId": "53267640783",
+  "artifactName": "reposhout-package-734d30407a573c6f502be0eca148733f1a652863",
   "innerName": "reposhout-1.1.8.zip",
-  "innerBytes": 47465,
+  "innerBytes": 47839,
   "innerFiles": 11,
-  "innerSha256": "5f265ba85ef02978ad984f0503b94f7f75038782703c06f8047391375b0d04a2",
+  "innerSha256": "eb3d8b8bafd081ef24a9343bb5360f9835e9ed16b469c8f75d6686f718e4cc88",
   "privacyPolicyUrl": "https://github.com/Driedsandwich/reposhout/blob/main/PRIVACY.md",
   "confirmationTimeZone": "Asia/Tokyo",
   "note": "選ぶ基準は、上の構造化された欄（artifactName / innerSha256 / innerBytes / innerFiles）だけ。ここに run 番号・バイト数・ハッシュ・監査の回次を書き写さない（第20回監査 R20-004。写した値は成果物を差し替えても取り残され、どちらが正しいか分からなくなる）。この候補は、main への push で走った CI の成果物をダウンロードし、外側のハッシュが GitHub の API が申告する digest と一致することを確かめたうえで内側を実測し、同じコミットを独立にクローンして作り直したZIPとバイト一致することも確認して確定した。タグは外部監査に合格するまで打たない。却下した成果物は history にある。",
@@ -401,6 +401,27 @@
       "supersededOn": "2027-01-02",
       "supersededBy": "2480de5492e4deb8ac65412700758748df76f8dc",
       "reason": "監査の却下ではない。この候補の後に出荷物を直した（PR #34・PR #39〜#41）。GitHub の保存期限（14日）でも失効している（API の expires_at 2026-10-24T10:23:04Z・2027-01-02 に API の一覧に無い）"
+    },
+    {
+      "version": "1.1.8",
+      "sourceCommit": "2480de5492e4deb8ac65412700758748df76f8dc",
+      "treeSha": "ce8e5460b7ebb96f5ebd2d0c229dce9baa763f19",
+      "runId": "53256109226",
+      "artifactName": "reposhout-package-2480de5492e4deb8ac65412700758748df76f8dc",
+      "innerName": "reposhout-1.1.8.zip",
+      "innerBytes": 47465,
+      "innerFiles": 11,
+      "innerSha256": "5f265ba85ef02978ad984f0503b94f7f75038782703c06f8047391375b0d04a2",
+      "status": "rejected_by_R29",
+      "auditRound": 29,
+      "findingIds": [
+        "R29-001",
+        "R29-002",
+        "R29-003",
+        "R29-004",
+        "R29-005"
+      ],
+      "reason": "R29-001: 短い語をつないだ普通の名前（HowToUseGitAndGitHub など）を鍵と見誤り、共有できなかった。 R29-002: 受けたエラーの文に出た目印を、変異の検知の証拠に数えた。 R29-003: カンマで続く式の中まで、テストの範囲に入れた。 R29-004: CI の構造の読み手が、折り畳まれて表示されるだけの命令を実行と見なした。 R29-005: 貼る文の字数の検査が、文の無い欄で隣の欄の文を読んだ。 R29-001 の直しの途中で、task-management-system のような名前も同じ種類の誤りで止まっていたことを見つけて直した。 出荷物（src/share.js）を直したので、この候補のバイト列は提出しない。"
     }
   ]
 }
