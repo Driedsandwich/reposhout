@@ -443,7 +443,7 @@ test('語の途中に鍵の頭と同じ綴りがある普通の名前を、鍵�
    * 読んでいたので、`task-`・`disk-`・`flask-` の後ろが 16字以上ある名前を全部止めていた。
    */
   const names = ['task-management-system', 'flask-rest-api-tutorial', 'disk-usage-analyzer-rust',
-                 'helpdesk-ticketing-system', 'risk-assessment-framework', 'MSG.NetworkLibrary.Extensions'];
+                 'helpdesk-ticketing-system', 'risk-assessment-framework', 'task-internationalization-demo', 'MSG.NetworkLibrary.Extensions'];
   for (const name of names) {
     for (const u of SHARE_ROUTES('o', name)) {
       const r = GXS.buildShareResult(u);

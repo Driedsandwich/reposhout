@@ -648,9 +648,10 @@ test('長い文の最後に目印を置く', () => {
 `
   }).dir;
   const r = runRunner(dir);
-  assert.equal(outcomeOf(r, 'Y3'), 'runner_error',
-    'GXS_MARK.SHARED_20 証跡に残らない目印で検知にしている');
-  assert.equal(kindOf(r, 'Y3'), 'marker_not_in_receipt');
+  assert.equal(outcomeOf(r, 'Y3'), 'runner_error', '証跡に残らない目印で検知にしている');
+  /* 止まった理由まで見る。この検査を外しても、後ろの「先頭にあるか」が別の理由で止めるので */
+  assert.equal(kindOf(r, 'Y3'), 'marker_not_in_receipt',
+    `GXS_MARK.SHARED_20 証跡に残らないことを理由に止めていない: ${kindOf(r, 'Y3')}`);
   assert.ok(!String(of(r, 'Y3').matchedBody || '').includes('GXS_MARK.TAILONLY'),
     '前提が崩れている（証跡に目印が残っている）＝この題材は何も測っていない');
 });
